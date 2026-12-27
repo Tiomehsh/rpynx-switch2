@@ -173,6 +173,8 @@ static PyObject *nx_keyboard(PyObject *self, PyObject *args)
     rc = swkbdCreate(&kbd, 0);
     if (R_SUCCEEDED(rc)) {
         swkbdConfigMakePresetDefault(&kbd);
+        swkbdConfigSetType(&kbd, SwkbdType_All);   /* allow CJK / Chinese IME alongside QWERTY */
+        swkbdConfigSetDicFlag(&kbd, 1);            /* enable system dictionary for Pinyin/IME */
         swkbdConfigSetInitialText(&kbd, initial);
         swkbdConfigSetInitialCursorPos(&kbd, 1);   /* end of the text */
         if (guide[0])
