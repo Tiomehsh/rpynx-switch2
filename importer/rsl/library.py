@@ -113,7 +113,16 @@ class Ftp:
                 self.ftp.cwd(self.path(p))   # servers answer a missing folder with 450, 501 or 550
             except (ftplib.error_perm, ftplib.error_temp):
                 return {}
-            raise
+            # Fallback for FTP servers without MLSD (e.g. Switch 2 ftpd plugin returning 502).
+            lines = []
+            self.ftp.retrlines("LIST " + self.path(p), lines.append)
+            out = {}
+            for line in lines:
+                parts = line.split(None, 8)
+                if len(parts) < 9 or parts[8] in (".", ".."):
+                    continue
+                out[parts[8]] = line.startswith("d")
+            return out
 
     def read(self, p):
         buf = io.BytesIO()
