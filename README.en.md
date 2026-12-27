@@ -54,9 +54,33 @@ After copying the files to your SD card, hold **R** while opening any title from
 
 > Applet mode (Album) does not have enough memory to run games.
 
-### 2. Import Games
+### 2. Add Games to Switch 2 (No Terminal Required)
 
-Use either the GUI (`importer/rsl_import_gui.py`) or CLI (`importer/rsl_import.py`):
+Choose either of these graphical ways to copy games onto your Switch 2:
+
+#### Option A: Copy a `.zip` or Game Folder Straight to the SD Card (Simplest)
+
+No PC software or command line needed — place games directly in **`/switch/renpy-loader/games/`** on your SD card:
+
+1. **Copy the game**: Using an SD card reader, USB (MTP), or any graphical FTP app (such as FileZilla or [NS2Dock](https://github.com/Tiomehsh/NS2Dock)), drag either a Ren'Py game **`.zip` archive** or an extracted **game folder** (containing a `game/` subfolder) into `/switch/renpy-loader/games/`.
+2. **Unpack on the console (for `.zip` files)**: Open `rpynx` on Switch 2, select the archive, and choose **Unpack**. The launcher extracts the game, packs non-ASCII filenames automatically, detects the runtime, and removes the `.zip` when finished.
+3. **Cover art (optional)**: Drop any 2:3 portrait baseline JPEG named `cover.jpg` (up to `600×900`) into the game folder, or select **Change picture** on the game's detail page to crop artwork on-device.
+
+#### Option B: Drag-and-Drop Desktop Importer (Wi-Fi / USB + Auto Cover Art)
+
+Convenient for `.7z` / `.rar` archives or batch transfers:
+
+1. Download the graphical desktop importer (`.exe` for Windows, `.dmg` for macOS) from the upstream [nixentric/rpynx latest release](https://github.com/nixentric/rpynx/releases/latest) and open it.
+2. Drag a game folder or `.zip` / `.7z` / `.rar` archive into the window.
+3. Choose your **SD card**, or press **+** in `rpynx` on Switch 2 → **Add games over Wi-Fi** / **USB**, enter the address shown on screen, and click **Export**.
+
+> **Switch 2 note**: Performance warnings from the upstream Switch 1 importer (`720p` / `30 fps` / `4096` texture) can be ignored on Switch 2 — leave **Optimize** unchecked to keep native 1080p 60 fps media.
+> **FAT32 note**: FAT32 SD cards cannot store a single `.rpa` file of 4 GiB or larger; split oversized `.rpa` archives or use exFAT.
+
+<details>
+<summary>Option C (Advanced): Command-Line Importer</summary>
+
+This repository's `importer/rsl_import.py` includes Switch 2 media thresholds (1080p / 60 fps / 450×675 cover) and FTP `LIST` fallback:
 
 ```bash
 # Export to a mounted SD card
@@ -66,7 +90,7 @@ python3 importer/rsl_import.py /path/to/MyGame.zip --out /Volumes/SWITCH_SD
 python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
 ```
 
-> On FAT32 SD cards, split any single `.rpa` archive larger than 4 GiB into smaller standard RPA-3.0 volumes before importing.
+</details>
 
 ### 3. Default Controls
 

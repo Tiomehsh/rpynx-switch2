@@ -54,19 +54,43 @@
 
 > 直接从相册（Applet 模式）打开会因可用内存不足而拒绝启动游戏。
 
-### 2. 导入游戏
+### 2. 传游戏到 Switch 2（无需终端）
 
-使用仓库内置的导入器（支持图形界面 `importer/rsl_import_gui.py` 与命令行 `importer/rsl_import.py`）：
+支持下面两种**纯图形化**传入方式，任选其一即可：
+
+#### 方式 A：直接拷贝 `.zip` 或游戏文件夹到 SD 卡（最简单）
+
+不需要在电脑上装任何脚本或工具，直接把游戏放进 SD 卡的 **`/switch/renpy-loader/games/`** 目录即可：
+
+1. **拷贝文件**：通过读卡器、USB（MTP）或任意图形 FTP 工具（如 FileZilla、[NS2Dock](https://github.com/Tiomehsh/NS2Dock) 文件管理页等），把下载好的 Ren'Py 游戏 **`.zip` 压缩包**，或者已解压的**游戏文件夹**（里面需包含 `game/` 目录）直接拖进 `/switch/renpy-loader/games/`。
+2. **在主机上直接解压（如放的是 `.zip`）**：打开 Switch 2 上的 `rpynx` 启动器，选中该游戏点击 **解压**，主机会自动解包、处理中文文件名并识别运行时，解压完成后自动删除原 `.zip`。
+3. **自定义封面（可选）**：直接拷贝文件夹若没有自动显示封面，可以把一张 2:3 竖图命名为 `cover.jpg`（分辨率不超过 `600×900`）放进对应游戏目录，或在游戏详情页点击 **更换图片** 进行裁切。
+
+#### 方式 B：用桌面图形化导入器拖放推送（支持 Wi-Fi / USB 自动传 + 自动生成封面）
+
+适合经常传多款游戏、或包格式为 `.7z` / `.rar` 的用户：
+
+1. 从上游 [nixentric/rpynx 最新 Release](https://github.com/nixentric/rpynx/releases/latest) 下载桌面图形客户端（Windows 选 `.exe`，Mac 选 `.dmg`），双击打开；
+2. 把游戏文件夹或 `.zip` / `.7z` / `.rar` 直接**拖进导入器窗口**；
+3. 选择传到 **SD 卡**，或在 Switch 2 的 `rpynx` 启动器里按 **+** → **通过 Wi-Fi 添加游戏** / **通过 USB 添加游戏**，把主机屏幕显示的地址填进导入器后点击 **导出** 即可。
+
+> **Switch 2 提示**：上游桌面客户端针对 Switch 1 设定的 `720p / 30fps / 4096 贴图` 性能提示在 Switch 2 上可以直接忽略，**无需勾选「优化降帧」**，保留原画质 1080p 60fps 即可。
+> **FAT32 SD 卡提示**：如果 SD 卡是 FAT32 格式，单个 `.rpa` 文件不能超过 4 GiB；遇到超大单文件 `.rpa` 请先分卷或使用 exFAT。
+
+<details>
+<summary>方式 C（进阶）：使用本仓库命令行导入器</summary>
+
+本仓库内置的 `importer/rsl_import.py` 已针对 Switch 2（1080p / 60fps / 450×675 封面及 FTP `LIST` 兼容）调整过阈值：
 
 ```bash
-# 导入到本地 SD 卡目录
+# 导入到本地挂载的 SD 卡
 python3 importer/rsl_import.py /path/to/MyGame.zip --out /Volumes/SWITCH_SD
 
 # 或通过 Wi-Fi (FTP) 直接推送到 Switch 2
 python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
 ```
 
-> 若使用 FAT32 格式 SD 卡且单个 `.rpa` 超过 4 GiB，请先按 RPA-3.0 拆分为多个小于 4 GiB 的分卷再导入。
+</details>
 
 ### 3. 默认手柄操作
 
