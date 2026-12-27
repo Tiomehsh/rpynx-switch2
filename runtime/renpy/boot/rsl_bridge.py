@@ -262,6 +262,7 @@ def install():
             rsl_compat.install_py2_compat()
         rsl_compat.install_noop_rpy_write_guard()
         rsl_compat.install_archive_listdir()   # before the game's init blocks list folders
+        rsl_compat.install_native_window()
         rsl_compat.install_high_refresh()
         rsl_keyboard.install()
 

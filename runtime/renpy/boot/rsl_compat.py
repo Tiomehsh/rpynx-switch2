@@ -426,8 +426,77 @@ def install_high_refresh():
     renpy.display.get_info = get_info_120hz
 
 
+class _NativeWindowProxy(object):
+    """Wraps pygame's Window so resize() never calls SDL_SetWindowFullscreen
+    (unimplemented in Switch SDL2, which desyncs glViewport from the nwindow
+    EGLSurface and crops to the bottom-left corner) or shrinks below native
+    screen size."""
+
+    def __init__(self, win, size_fn):
+        self._win = win
+        self._size_fn = size_fn
+
+    def resize(self, size, opengl=False, fullscreen=None, maximized=None):
+        return self._win.resize(self._size_fn(), opengl=opengl, fullscreen=False, maximized=False)
+
+    def __getattr__(self, name):
+        return getattr(self._win, name)
+
+
+def install_native_window():
+    """On Switch, SDL2 implements SWITCH_SetWindowSize (recreating the nwindow
+    and EGLSurface) but NOT SWITCH_SetWindowFullscreen. Toggling fullscreen
+    updates SDL's logical size to 1920x1080 while leaving the EGLSurface at
+    the smaller windowed size (e.g. 1739x978), showing only the bottom-left
+    portion. Force set_mode() and Window.resize() to always use the exact
+    native display resolution without SDL_WINDOW_FULLSCREEN_DESKTOP."""
+    try:
+        import renpy.pygame.display as disp
+        import renpy.pygame as pg
+    except ImportError:
+        import pygame_sdl2.display as disp
+        import pygame_sdl2 as pg
+
+    if getattr(disp.set_mode, "_rsl_native", False):
+        return
+
+    orig_set_mode = disp.set_mode
+    orig_get_window = disp.get_window
+    fs_mask = (
+        getattr(pg, "WINDOW_FULLSCREEN_DESKTOP", 0)
+        | getattr(pg, "WINDOW_FULLSCREEN", 0)
+        | getattr(pg, "WINDOW_MAXIMIZED", 0)
+    )
+
+    def native_size():
+        try:
+            info = disp.Info()
+            if info.current_w > 0 and info.current_h > 0:
+                return (info.current_w, info.current_h)
+        except Exception:
+            pass
+        return (1920, 1080) if os.environ.get("RSL_SWITCH2_120HZ") == "1" else (1280, 720)
+
+    def compat_set_mode(resolution=(0, 0), flags=0, depth=0, pos=None):
+        size = native_size()
+        clean_flags = flags & ~fs_mask
+        if pos is None:
+            return orig_set_mode(size, clean_flags, depth)
+        return orig_set_mode(size, clean_flags, depth, pos=pos)
+
+    def compat_get_window():
+        win = orig_get_window()
+        return _NativeWindowProxy(win, native_size) if win is not None else None
+
+    compat_set_mode._rsl_native = True
+    compat_get_window._rsl_native = True
+    disp.set_mode = compat_set_mode
+    disp.get_window = compat_get_window
+
+
 def install_display():
     """Runs from rsl_bridge's display setup, once the game's config exists."""
+    install_native_window()
     install_high_refresh()
     if os.environ.get("RSL_SWITCH2_120HZ") == "1":
         draw = getattr(renpy.display, "draw", None)
