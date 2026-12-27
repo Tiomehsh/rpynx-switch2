@@ -28,6 +28,13 @@
 #define FRAME_MS     16       /* input poll; nothing is drawn unless something changed */
 #define SUMMARY_MS   60000
 #define SLOW_FRAME_US 33000
+#ifdef __SWITCH2__
+#define DISP_W       1920
+#define DISP_H       1080
+#else
+#define DISP_W       1280
+#define DISP_H       720
+#endif
 
 loader_state g;               /* shared with app/ui */
 struct launcher m;
@@ -115,6 +122,21 @@ static void on_applet(AppletHookType hook, void *param)
 static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 {
     (void)px;
+    /* LVGL's NEON XRGB8888 blend writes 0x00 into the top byte for anti-aliased
+     * glyphs and semi-transparent transitions. Switch 2 VI2 composites BGRA_8888
+     * using that alpha byte, which makes scrolling text look grainy/faded unless
+     * the dirty rectangle's alpha is forced opaque before presenting. */
+    if (fb.buf_linear && a) {
+        int32_t x1 = a->x1 < 0 ? 0 : a->x1;
+        int32_t y1 = a->y1 < 0 ? 0 : a->y1;
+        int32_t x2 = a->x2 >= DISP_W ? DISP_W - 1 : a->x2;
+        int32_t y2 = a->y2 >= DISP_H ? DISP_H - 1 : a->y2;
+        for (int32_t y = y1; y <= y2; y++) {
+            uint32_t *row = (uint32_t *)((uint8_t *)fb.buf_linear + (size_t)y * fb.stride);
+            for (int32_t x = x1; x <= x2; x++)
+                row[x] |= 0xFF000000u;
+        }
+    }
     stats.area += lv_area_get_size(a);
     if (lv_display_flush_is_last(d)) {
         framebufferBegin(&fb, NULL);
@@ -144,14 +166,18 @@ static uint32_t tick_ms(void)
 
 static lv_display_t *display_init(void)
 {
-    Result rc = framebufferCreate(&fb, nwindowGetDefault(), 1280, 720, PIXEL_FORMAT_BGRA_8888, 2);
+    NWindow *win = nwindowGetDefault();
+#ifdef __SWITCH2__
+    nwindowSetDimensions(win, DISP_W, DISP_H);
+#endif
+    Result rc = framebufferCreate(&fb, win, DISP_W, DISP_H, PIXEL_FORMAT_BGRA_8888, 2);
     if (R_FAILED(rc) || R_FAILED(rc = framebufferMakeLinear(&fb))) {
         rsl_log("framebuffer: 0x%x", (unsigned)rc);
         return NULL;
     }
-    lv_display_t *d = lv_display_create(1280, 720);
+    lv_display_t *d = lv_display_create(DISP_W, DISP_H);
     lv_display_set_color_format(d, LV_COLOR_FORMAT_XRGB8888);
-    lv_display_set_buffers_with_stride(d, fb.buf_linear, NULL, fb.stride * 720, fb.stride,
+    lv_display_set_buffers_with_stride(d, fb.buf_linear, NULL, fb.stride * DISP_H, fb.stride,
                                        LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(d, flush);
     return d;
@@ -165,8 +191,8 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
     (void)indev;
     data->state = g.raw.touching ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     if (g.raw.touching) {
-        data->point.x = (int32_t)g.raw.touch_x;
-        data->point.y = (int32_t)g.raw.touch_y;
+        data->point.x = (int32_t)(g.raw.touch_x * ((float)DISP_W / 1280.0f));
+        data->point.y = (int32_t)(g.raw.touch_y * ((float)DISP_H / 720.0f));
     }
 }
 
@@ -186,7 +212,7 @@ static void frame_drawn(uint64_t us)
     stats.render_us += us;
     if (us > stats.render_max_us)
         stats.render_max_us = us;
-    if (stats.area >= 1280 * 720)
+    if (stats.area >= DISP_W * DISP_H)
         stats.full_frames++;
     if (us > SLOW_FRAME_US && may_warn(0))
         rsl_log("ui warning: a frame took %llu ms on the %s screen (%u px redrawn)",
@@ -309,14 +335,20 @@ int main(int argc, char **argv)
         lv_indev_set_type(touch, LV_INDEV_TYPE_POINTER);
         lv_indev_set_read_cb(touch, touch_read);
     }
-    /* The console's own fonts, from shared memory: the text font, and the
-     * button icons the HOME menu uses. Nothing of them is in this .nro. */
+    /* The console's own fonts, from shared memory: Simplified Chinese primary
+     * with Standard (JP/US/EU) fallback, plus Nintendo Extended button icons. */
     uint32_t d_disp = stage_ms();
-    PlFontData text = { 0 }, icons = { 0 };
-    bool have_text = R_SUCCEEDED(plGetSharedFontByType(&text, PlSharedFontType_Standard));
+    PlFontData text_zh = { 0 }, text_std = { 0 }, icons = { 0 };
+    bool have_zh = R_SUCCEEDED(plGetSharedFontByType(&text_zh, PlSharedFontType_ChineseSimplified));
+    bool have_std = R_SUCCEEDED(plGetSharedFontByType(&text_std, PlSharedFontType_Standard));
     bool have_icons = R_SUCCEEDED(plGetSharedFontByType(&icons, PlSharedFontType_NintendoExt));
-    if (!m.quit)
-        ui_init(have_text ? text.address : NULL, text.size, have_icons ? icons.address : NULL, icons.size);
+    if (!m.quit) {
+        const void *primary = have_zh ? text_zh.address : have_std ? text_std.address : NULL;
+        size_t primary_len = have_zh ? text_zh.size : have_std ? text_std.size : 0;
+        if (have_zh && have_std)
+            ui_set_fallback_font(text_std.address, text_std.size);
+        ui_init(primary, primary_len, have_icons ? icons.address : NULL, icons.size);
+    }
     rsl_log("ui start stages: services %u, settings %u, scan %u (%d game(s)), display %u, fonts and ui %u ms",
             (unsigned)d_cfg, (unsigned)d_set, (unsigned)d_scan, g.game_count, (unsigned)d_disp,
             (unsigned)stage_ms());

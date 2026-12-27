@@ -17,24 +17,23 @@ if [ -f "$HDR" ] \
     exit 0
 fi
 
-source "$DEVKITPRO/switchvars.sh"
+source "$DEVKITPRO/switch2vars.sh"
 mkdir -p "$EXEFS"
 
-ARCH="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE"
 APP_VER=$(sed -n 's/^APP_VERSION[[:space:]]*:=[[:space:]]*//p' "$TOP/Makefile" | tr -d '\r' | head -n 1)
 APP_VER=${APP_VER:-0.1.0}
 
 aarch64-none-elf-gcc -g -O2 -ffunction-sections -fdata-sections $ARCH \
-    -D__SWITCH__ -DVERSION=\"${APP_VER}\" -I"$DEVKITPRO/libnx/include" \
+    -D__SWITCH__ -D__SWITCH2__ -DVERSION=\"${APP_VER}\" -I"$DEVKITPRO/libounce/include" \
     -c "$HERE/main.c" -o "$OUT/main.o"
 
 aarch64-none-elf-gcc -g $ARCH -x assembler-with-cpp \
     -c "$HERE/trampoline.s" -o "$OUT/trampoline.o"
 
-aarch64-none-elf-gcc -specs="$DEVKITPRO/libnx/switch.specs" -g $ARCH \
+aarch64-none-elf-gcc -specs="$DEVKITPRO/libounce/switch.specs" -g $ARCH \
     -Wl,-wrap,exit \
     "$OUT/main.o" "$OUT/trampoline.o" \
-    -L"$DEVKITPRO/libnx/lib" -lnx \
+    -L"$DEVKITPRO/libounce/lib" -lnx \
     -o "$OUT/hbl.elf"
 
 "$DEVKITPRO/tools/bin/elf2nso" "$OUT/hbl.elf" "$EXEFS/main"

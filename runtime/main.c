@@ -216,6 +216,11 @@ static int run_game(struct job *job, const char *game, const char *savedir_arg, 
      * whenever it compiles one; pointless on a console and 1.3 s per launch. */
     setenv("RENPY_DISABLE_BACKUPS", "I take responsibility for this.", 1);
     setenv("RENPY_RENDERER", "gles2", 1);
+#ifdef __SWITCH2__
+    Result fr = nwindowSetFrameRates(nwindowGetDefault(), 120, 60, true);
+    rsl_log("display: 120Hz+VRR request: 0x%x", (unsigned)fr);
+    setenv("RSL_SWITCH2_120HZ", "1", 1);
+#endif
     AppletType applet = appletGetAppletType();
     if (applet != AppletType_Application && applet != AppletType_SystemApplication) {
         /* The loader refuses this too; this covers a runtime started some other way. A game
@@ -252,6 +257,7 @@ static int run_game(struct job *job, const char *game, const char *savedir_arg, 
     rsl_log("Ren'Py finished with status %d", job->rc);
     tsExit();
     psmExit();
+    wait_threads(500);
     close_threads();
     rsl_heap_audit("runtime exit");
 

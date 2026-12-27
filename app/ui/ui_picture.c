@@ -2,8 +2,8 @@
  * inside a fixed 2:3 frame centered on screen. */
 #include "ui_internal.h"
 
-#define PIC_FRAME_W 360
-#define PIC_FRAME_H 540
+#define PIC_FRAME_W S(360)
+#define PIC_FRAME_H S(540)
 #define PIC_FRAME_X ((W - PIC_FRAME_W) / 2)
 #define PIC_FRAME_Y (HEADER_H + (H - HEADER_H - FOOTER_H - PIC_FRAME_H) / 2)
 
@@ -66,7 +66,7 @@ void build_picture(lv_obj_t *s)
     lv_obj_set_pos(u.frame, PIC_FRAME_X, PIC_FRAME_Y);
     lv_obj_set_size(u.frame, PIC_FRAME_W, PIC_FRAME_H);
     lv_obj_set_style_border_color(u.frame, lv_color_hex(ACCENT), 0);
-    lv_obj_set_style_border_width(u.frame, 3, 0);
+    lv_obj_set_style_border_width(u.frame, S(3), 0);
     lv_obj_set_style_radius(u.frame, RADIUS, 0);
 
     lv_obj_t *top = shape(s, 0, 0, W, HEADER_H, BG, LV_OPA_70, 0);
@@ -79,7 +79,7 @@ void build_picture(lv_obj_t *s)
     char buf[120];
     snprintf(buf, sizeof buf, rsl_ui_tr("Picture for %s"), title_of(g.game));
     lv_obj_t *t = label(u.head, f_l, TEXT, buf);
-    lv_obj_set_width(t, 760);
+    lv_obj_set_width(t, S(760));
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
     u.shot_text = label(u.chips, f_m, TEXT, "");
     u.note = rsl_ui_tr("D-Pad / drag to pan · L/R to zoom · X reset · A save");

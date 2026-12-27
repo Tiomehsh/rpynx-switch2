@@ -64,7 +64,7 @@ if [ ! -f "$GEN/renpy.text.bidi.c" ]; then
 fi
 
 # 3. Native modules.
-source "$DEVKITPRO/switchvars.sh"
+source "$DEVKITPRO/switch2vars.sh"
 PKGS="sdl2 SDL2_image harfbuzz freetype2 fribidi libavformat libavcodec libavutil libswresample libswscale libpng libjpeg zlib"
 export CC=aarch64-none-elf-gcc AR=aarch64-none-elf-ar
 export CFLAGS="$CFLAGS $CPPFLAGS -I$PYINC $(aarch64-none-elf-pkg-config --cflags $PKGS)"

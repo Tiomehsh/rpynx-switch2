@@ -20,19 +20,19 @@ void build_remap(lv_obj_t *s)
     u.note = rsl_ui_tr("Hold + and - for 3 s, anywhere: default controls.");
     lv_obj_t *list = scroller(s, HEADER_H);
     lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_row(list, 4, 0);
+    lv_obj_set_style_pad_row(list, S(4), 0);
     for (int r = 0; r < ROW_COUNT; r++) {
         if (r == 0 || r == ROW_DEADZONE)
-            heading(list, r ? rsl_ui_tr("Sticks and cursor") : rsl_ui_tr("Buttons"), r ? 28 : 0);
+            heading(list, r ? rsl_ui_tr("Sticks and cursor") : rsl_ui_tr("Buttons"), r ? S(28) : 0);
         lv_obj_t *row = box(list);
-        lv_obj_set_size(row, lv_pct(100), 54);
+        lv_obj_set_size(row, lv_pct(100), S(54));
         lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_add_style(row, &st_row, 0);
         focusable(row, NULL);
         lv_obj_add_style(row, &st_focus_fill, LV_STATE_FOCUSED);
         focus_text(row, label(row, f_m, TEXT, r < RSL_ACT_COUNT ? action_label[r] : setting_label[r - RSL_ACT_COUNT]));
-        u.values[r] = r < RSL_ACT_COUNT ? flex(row, LV_FLEX_FLOW_ROW, 10) : label(row, f_m, TEXT, "");
+        u.values[r] = r < RSL_ACT_COUNT ? flex(row, LV_FLEX_FLOW_ROW, S(10)) : label(row, f_m, TEXT, "");
         u.items[r] = row;
     }
     u.count = ROW_COUNT;
@@ -98,17 +98,17 @@ static lv_obj_t *toggle(lv_obj_t *parent, const char *text, int width)
 
 static void stick(lv_obj_t *parent, const char *name, int s, int x)
 {
-    lv_obj_t *col = flex(parent, LV_FLEX_FLOW_COLUMN, 8);
+    lv_obj_t *col = flex(parent, LV_FLEX_FLOW_COLUMN, S(8));
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_pos(col, x, 0);
-    lv_obj_set_width(col, 180);
+    lv_obj_set_width(col, S(180));
     label(col, f_s, DIM, name);
     lv_obj_t *ring = box(col);
-    lv_obj_set_size(ring, 140, 140);
+    lv_obj_set_size(ring, S(140), S(140));
     lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(ring, lv_color_hex(SURFACE_HI), 0);
     lv_obj_set_style_bg_opa(ring, LV_OPA_COVER, 0);
-    u.dot[s] = shape(ring, 0, 0, 22, 22, ACCENT, LV_OPA_COVER, LV_RADIUS_CIRCLE);
+    u.dot[s] = shape(ring, 0, 0, S(22), S(22), ACCENT, LV_OPA_COVER, LV_RADIUS_CIRCLE);
     lv_obj_center(u.dot[s]);
     u.stick_val[s] = label(col, f_s, TEXT, "");
 }
@@ -127,9 +127,9 @@ static const struct { int8_t b; int16_t x, y; } pad_map[] = {
 void build_test(lv_obj_t *s)
 {
     u.pad = pill(u.chips, ACCENT, "");
-    lv_obj_t *c = card(s, NULL, MARGIN, BODY_Y, W - 2 * MARGIN, 290);
+    lv_obj_t *c = card(s, NULL, MARGIN, BODY_Y, W - 2 * MARGIN, S(290));
     lv_obj_set_layout(c, LV_LAYOUT_NONE);
-    lv_obj_set_style_pad_all(c, 16, 0);
+    lv_obj_set_style_pad_all(c, S(16), 0);
     for (size_t k = 0; k < sizeof pad_map / sizeof pad_map[0]; k++) {
         int b = pad_map[k].b;
         lv_obj_t *o;
@@ -137,23 +137,23 @@ void build_test(lv_obj_t *s)
             o = label(c, f_icon_big, DIM, icon[b]);
             lv_obj_add_style(o, &st_icon_on, LV_STATE_CHECKED);
         } else {
-            o = toggle(c, glyph(&g.in.cfg, b), 60);
+            o = toggle(c, glyph(&g.in.cfg, b), S(60));
         }
-        lv_obj_set_pos(o, pad_map[k].x, pad_map[k].y);
+        lv_obj_set_pos(o, S(pad_map[k].x), S(pad_map[k].y));
         u.btn[b] = o;
     }
-    stick(c, "Left stick", 0, 400);
-    stick(c, "Right stick", 1, 620);
+    stick(c, "Left stick", 0, S(400));
+    stick(c, "Right stick", 1, S(620));
 
-    int y = BODY_Y + 306, h = BODY_H - 306;
-    c = card(s, "Actions", MARGIN, y, 760, h);
-    lv_obj_set_style_pad_all(c, 16, 0);
-    lv_obj_t *wrap = flex(c, LV_FLEX_FLOW_ROW_WRAP, 6);
+    int y = BODY_Y + S(306), h = BODY_H - S(306);
+    c = card(s, "Actions", MARGIN, y, S(760), h);
+    lv_obj_set_style_pad_all(c, S(16), 0);
+    lv_obj_t *wrap = flex(c, LV_FLEX_FLOW_ROW_WRAP, S(6));
     lv_obj_set_width(wrap, lv_pct(100));
     for (int a = 0; a < RSL_ACT_COUNT; a++)
-        u.act[a] = toggle(wrap, action_short[a], 176);
-    c = card(s, NULL, MARGIN + 776, y, W - 2 * MARGIN - 776, h);
-    lv_obj_set_style_pad_all(c, 16, 0);
+        u.act[a] = toggle(wrap, action_short[a], S(176));
+    c = card(s, NULL, MARGIN + S(776), y, W - 2 * MARGIN - S(776), h);
+    lv_obj_set_style_pad_all(c, S(16), 0);
     u.events = label(c, f_s, TEXT, "");
 }
 
@@ -169,7 +169,7 @@ void update_test(void)
     for (int s = 0; s < 2; s++) {
         float x, y;
         rsl_stick_normalize(g.raw.stick_x[s], g.raw.stick_y[s], g.in.cfg.deadzone, &x, &y);
-        int dx = (int)(x * 56), dy = (int)(-y * 56);
+        int dx = (int)(x * S(56)), dy = (int)(-y * S(56));
         if (dx != u.dot_x[s] || dy != u.dot_y[s]) {
             u.dot_x[s] = dx;
             u.dot_y[s] = dy;
@@ -177,11 +177,11 @@ void update_test(void)
         }
         set_textf(u.stick_val[s], "%+.2f   %+.2f", (double)x, (double)y);
     }
-    int n = g.raw.touching ? snprintf(buf, sizeof buf, "Touch %.0f, %.0f", (double)g.raw.touch_x,
+    int n = g.raw.touching ? snprintf(buf, sizeof buf, rsl_ui_tr("Touch %.0f, %.0f"), (double)g.raw.touch_x,
                                       (double)g.raw.touch_y)
-                           : snprintf(buf, sizeof buf, "Touch -");
-    n += snprintf(buf + n, sizeof buf - n, "    Cursor %.2f, %.2f%s", (double)g.in.cursor_x,
-                  (double)g.in.cursor_y, g.in.cursor_moved ? "  moving" : "");
+                           : snprintf(buf, sizeof buf, "%s", rsl_ui_tr("Touch -"));
+    n += snprintf(buf + n, sizeof buf - n, rsl_ui_tr("    Cursor %.2f, %.2f%s"), (double)g.in.cursor_x,
+                  (double)g.in.cursor_y, g.in.cursor_moved ? rsl_ui_tr("  moving") : "");
     for (int i = g.evcount > 6 ? g.evcount - 6 : 0; i < g.evcount && n < (int)sizeof buf; i++)
         n += snprintf(buf + n, sizeof buf - n, "\n%s", g.evlog[i]);
     set_text(u.events, buf);
@@ -191,18 +191,20 @@ void update_test(void)
 
 void build_diag(lv_obj_t *s)
 {
-    pill(u.chips, DIM, "Version " RSL_VERSION);
-    lv_obj_t *left = flex(s, LV_FLEX_FLOW_COLUMN, 24);
+    char ver[32];
+    snprintf(ver, sizeof ver, rsl_ui_tr("Version %s"), RSL_VERSION);
+    pill(u.chips, DIM, ver);
+    lv_obj_t *left = flex(s, LV_FLEX_FLOW_COLUMN, S(24));
     lv_obj_set_pos(left, MARGIN, BODY_Y);
     make_room(left);
-    lv_obj_t *c = card(left, NULL, 0, 0, 600, LV_SIZE_CONTENT);
-    lv_obj_set_style_pad_row(c, 14, 0);
+    lv_obj_t *c = card(left, NULL, 0, 0, S(600), LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_row(c, S(14), 0);
     label(fact(c, "Applet"), f_m, TEXT, g.applet_type);
     if (!g.full_memory)
         label(c, f_s, AMBER, "Games need full memory: hold R while starting an installed game.");
     label(fact(c, "Display"), f_m, TEXT, g.mode);
     lv_obj_t *v = fact(c, "Memory");
-    u.mem_bar = meter(v, 180);
+    u.mem_bar = meter(v, S(180));
     u.mem_text = label(v, f_m, TEXT, "");
     v = fact(c, "SD folder");
     pill(v, g.sd_ok ? GREEN : RED, g.sd_ok ? "Writable" : "Not writable");
@@ -215,11 +217,11 @@ void build_diag(lv_obj_t *s)
     pill(v, g.runtime_found ? GREEN : RED, g.runtime_found ? "Found" : "Missing");
     label(v, f_s, DIM, "runtimes/renpy-runtime.nro");
 
-    u.items[0] = button(left, "Run Python self-test", 600);
+    u.items[0] = button(left, "Run Python self-test", S(600));
     u.count = 1;
 
-    c = card(s, "Recent log  (logs/loader.log)", 680, BODY_Y, W - MARGIN - 680, BODY_H);
-    lv_obj_set_style_pad_row(c, 6, 0);
+    c = card(s, "Recent log  (logs/loader.log)", S(680), BODY_Y, W - MARGIN - S(680), BODY_H);
+    lv_obj_set_style_pad_row(c, S(6), 0);
     for (int i = 0; i < RSL_LOG_KEEP; i++) {
         u.log[i] = label(c, f_s, TEXT, "");
         lv_obj_set_width(u.log[i], lv_pct(100));

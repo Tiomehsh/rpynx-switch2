@@ -183,7 +183,7 @@ static void layout_action(rsl_action a)
         } else if (preset) {
             ui_accent_preset(s - SET_PRESET, &rgb, &name);
             g.accent = rgb;
-            status(ST_OK, rsl_ui_tr("Accent colour: %s."), name);
+            status(ST_OK, rsl_ui_tr("Accent colour: %s."), rsl_ui_tr(name));
         } else {
             g.accent = ui_hue_color(g.accent_hue);
             m.accent_dirty = false;
@@ -340,7 +340,7 @@ static void log_event(const rsl_event *e)
         memmove(g.evlog[0], g.evlog[1], sizeof g.evlog[0] * 7);
         g.evcount = 7;
     }
-    snprintf(g.evlog[g.evcount++], sizeof g.evlog[0], "%s %s", kind[e->type], ui_action_name(e->action));
+    snprintf(g.evlog[g.evcount++], sizeof g.evlog[0], "%s %s", rsl_ui_tr(kind[e->type]), ui_action_name(e->action));
 }
 
 void frame(float dt)

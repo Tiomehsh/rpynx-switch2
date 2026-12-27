@@ -9,6 +9,7 @@
 /* Call after lv_init() and creating the display. ttf is the text font and
  * icons the console's button icon font (TrueType data, kept alive by the
  * caller); NULL falls back to Montserrat 14 and to drawn chips. */
+void ui_set_fallback_font(const void *ttf, size_t len);
 void ui_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_len);
 
 /* Bring the screen in line with g. Call every frame: it only touches what

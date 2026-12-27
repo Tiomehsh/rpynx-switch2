@@ -125,12 +125,12 @@ lv_obj_t *screen(const char *title, const hint *h, int n)
     lv_obj_add_style(s, &st_screen, 0);
     lv_obj_set_scrollable(s, false);
 
-    u.head = flex(s, LV_FLEX_FLOW_ROW, 16);
+    u.head = flex(s, LV_FLEX_FLOW_ROW, S(16));
     lv_obj_set_height(u.head, HEADER_H);
     lv_obj_set_pos(u.head, MARGIN, 0);
     if (title)
         label(u.head, f_l, TEXT, title);
-    u.chips = flex(s, LV_FLEX_FLOW_ROW, 10);
+    u.chips = flex(s, LV_FLEX_FLOW_ROW, S(10));
     lv_obj_set_height(u.chips, HEADER_H);
     lv_obj_align(u.chips, LV_ALIGN_TOP_RIGHT, -MARGIN, 0);
     for (int y = HEADER_H - 1; title && y <= H - FOOTER_H; y += H - FOOTER_H - HEADER_H + 1) {
@@ -139,13 +139,13 @@ lv_obj_t *screen(const char *title, const hint *h, int n)
     }
 
     /* Footer: the status line (or the screen's note) left, the help right. */
-    lv_obj_t *foot = flex(s, LV_FLEX_FLOW_ROW, 28);
+    lv_obj_t *foot = flex(s, LV_FLEX_FLOW_ROW, S(28));
     lv_obj_set_size(foot, W - 2 * MARGIN, FOOTER_H);
     lv_obj_set_pos(foot, MARGIN, H - FOOTER_H);
     u.status_line = label(foot, f_s, DIM, "");
     lv_obj_set_flex_grow(u.status_line, 1);
     lv_obj_set_style_max_height(u.status_line, 2 * lv_font_get_line_height(f_s), 0);
-    u.hints = flex(foot, LV_FLEX_FLOW_ROW, 28);
+    u.hints = flex(foot, LV_FLEX_FLOW_ROW, S(28));
     u.hint = h;
     u.hint_n = n;
     memcpy(u.hint_cfg, g.in.cfg.bindings, sizeof u.hint_cfg);
@@ -214,7 +214,7 @@ static void update_status(void)
     u.status_set = true;
     u.status_kind = g.status_kind;
     snprintf(u.status, sizeof u.status, "%s", g.status);
-    lv_label_set_text(u.status_line, g.status[0] ? g.status : u.note ? u.note : "");
+    lv_label_set_text(u.status_line, g.status[0] ? g.status : u.note ? rsl_ui_tr(u.note) : "");
     lv_obj_set_style_text_color(u.status_line, lv_color_hex(!g.status[0] ? DIM : g.status_kind == ST_BAD ? RED :
                                                               g.status_kind == ST_OK ? GREEN : TEXT), 0);
     if (g.status[0])
@@ -222,6 +222,11 @@ static void update_status(void)
 }
 
 /* ------------------------------------------------------------------- public */
+
+void ui_set_fallback_font(const void *ttf, size_t len)
+{
+    style_set_fallback_font(ttf, len);
+}
 
 void ui_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_len)
 {
@@ -265,7 +270,7 @@ void ui_update(void)
         bool was = u.menu_shown;
         show(u.menu, g.menu_open, &u.menu_shown);
         if (u.menu_shown && !was)
-            slide_in(u.menu_panel, 460);
+            slide_in(u.menu_panel, S(460));
         focus(u.menu_items, MENU_COUNT, &u.menu_focused, g.menu_open ? g.menu_sel : -1, false);
     }
     if (u.dialog) {
@@ -283,12 +288,12 @@ void ui_update(void)
 
 const char *ui_action_name(int a)
 {
-    return action_label[a];
+    return rsl_ui_tr(action_label[a]);
 }
 
 const char *ui_preset_name(int p)
 {
-    return preset_label[p];
+    return rsl_ui_tr(preset_label[p]);
 }
 
 /* For text such as the status line: plain names (an icon inside running
@@ -299,5 +304,5 @@ const char *ui_button_name(int b)
         "A", "B", "X", "Y", "L", "R", "ZL", "ZR", "+", "-", "D-pad up", "D-pad down", "D-pad left",
         "D-pad right", "LS", "RS", "SL", "SR", "stick up", "stick down", "stick left", "stick right",
     };
-    return names[b];
+    return rsl_ui_tr(names[b]);
 }

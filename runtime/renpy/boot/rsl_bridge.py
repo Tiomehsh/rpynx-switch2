@@ -24,6 +24,7 @@ rsl_keyboard (text fields), rsl_compat (fixes some games need) and rsl_diag
 (save/load lines for hardware tests).
 """
 from __future__ import print_function
+import os
 import sys
 import time
 
@@ -225,7 +226,8 @@ def poll():
 # Ren'Py blocks in wait() when idle. Read the controllers every 16 ms while
 # they are in use, every 33 ms after 2 s without input (less wake-ups, less
 # heat; at most ~33 ms extra latency on the first press).
-ACTIVE_MS, IDLE_MS, IDLE_AFTER = 16, 33, 2.0
+ACTIVE_MS = 8 if os.environ.get("RSL_SWITCH2_120HZ") == "1" else 16
+IDLE_MS, IDLE_AFTER = 33, 2.0
 _last_activity = 0.0
 
 
@@ -260,6 +262,7 @@ def install():
             rsl_compat.install_py2_compat()
         rsl_compat.install_noop_rpy_write_guard()
         rsl_compat.install_archive_listdir()   # before the game's init blocks list folders
+        rsl_compat.install_high_refresh()
         rsl_keyboard.install()
 
     renpy.post_import = post_import_with_compat

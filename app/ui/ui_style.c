@@ -56,13 +56,33 @@ static void fit_lines(lv_font_t *f, int px)
     f->line_height = top - bottom + 2 * air;
 }
 
-/* Text fonts fall back to Montserrat 14, which only the host ever needs. */
+static const void *fallback_ttf;
+static size_t fallback_ttf_len;
+
+void style_set_fallback_font(const void *ttf, size_t len)
+{
+    fallback_ttf = ttf;
+    fallback_ttf_len = len;
+}
+
+/* Text fonts fall back to the optional secondary console font (e.g. Standard
+ * for Japanese/European titles when ChineseSimplified is primary), then to
+ * Montserrat 14 for LV_SYMBOL_* glyphs and host builds. */
 static const lv_font_t *font(const void *ttf, size_t len, int px)
 {
-    lv_font_t *f = ttf ? lv_tiny_ttf_create_data_ex(ttf, len, px, LV_FONT_KERNING_NORMAL, 256) : NULL;
+    lv_font_t *f = ttf ? lv_tiny_ttf_create_data_ex(ttf, len, px, LV_FONT_KERNING_NORMAL, 1024) : NULL;
     if (!f)
         return &lv_font_montserrat_14;
     fit_lines(f, px);
+    if (fallback_ttf && fallback_ttf != ttf && fallback_ttf_len) {
+        lv_font_t *fb = lv_tiny_ttf_create_data_ex(fallback_ttf, fallback_ttf_len, px, LV_FONT_KERNING_NORMAL, 256);
+        if (fb) {
+            fit_lines(fb, px);
+            fb->fallback = &lv_font_montserrat_14;
+            f->fallback = fb;
+            return f;
+        }
+    }
     f->fallback = &lv_font_montserrat_14;
     return f;
 }
@@ -119,11 +139,11 @@ void set_accent(void)
  * chips, the host), then every shared style. */
 void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_len)
 {
-    f_s = font(ttf, ttf_len, 18);
-    f_m = font(ttf, ttf_len, 22);
-    f_l = font(ttf, ttf_len, 28);
-    f_xl = font(ttf, ttf_len, 36);
-    f_hero = font(ttf, ttf_len, 48);
+    f_s = font(ttf, ttf_len, S(18));
+    f_m = font(ttf, ttf_len, S(22));
+    f_l = font(ttf, ttf_len, S(28));
+    f_xl = font(ttf, ttf_len, S(36));
+    f_hero = font(ttf, ttf_len, S(48));
     if (icons && (f_icon = icon_font(icons, icons_len, ICON_PX))) {
         for (int b = 0; b < RSL_BTN_NAV_UP; b++)
             if (has_glyph(f_icon, icon_cp[b]))
@@ -145,26 +165,26 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_init(&st_pill);   /* every tag: a full pill with loose padding */
     lv_style_set_bg_opa(&st_pill, LV_OPA_20);
     lv_style_set_radius(&st_pill, LV_RADIUS_CIRCLE);
-    lv_style_set_pad_hor(&st_pill, 16);
-    lv_style_set_pad_ver(&st_pill, 6);
+    lv_style_set_pad_hor(&st_pill, S(16));
+    lv_style_set_pad_ver(&st_pill, S(6));
 
     lv_style_init(&st_card);
     lv_style_set_bg_color(&st_card, lv_color_hex(SURFACE));
     lv_style_set_bg_opa(&st_card, LV_OPA_COVER);
-    lv_style_set_radius(&st_card, 14);
-    lv_style_set_pad_all(&st_card, 20);
+    lv_style_set_radius(&st_card, S(14));
+    lv_style_set_pad_all(&st_card, S(20));
     lv_style_set_border_color(&st_card, lv_color_hex(LINE));   /* the edge, on black */
-    lv_style_set_border_width(&st_card, 1);
+    lv_style_set_border_width(&st_card, S(1));
 
     /* Focus: an accent outline that grows in; covers also scale up. */
     lv_style_init(&st_focusable);
-    lv_style_set_outline_pad(&st_focusable, 3);
+    lv_style_set_outline_pad(&st_focusable, S(3));
     lv_style_set_outline_width(&st_focusable, 0);
     lv_style_set_transform_pivot_x(&st_focusable, lv_pct(50));
     lv_style_set_transform_pivot_y(&st_focusable, lv_pct(50));
     lv_style_set_transition(&st_focusable, &trans);
     lv_style_init(&st_focus);
-    lv_style_set_outline_width(&st_focus, 3);
+    lv_style_set_outline_width(&st_focus, S(3));
     lv_style_set_transition(&st_focus, &trans);
     lv_style_init(&st_grow);
     lv_style_set_transform_scale_x(&st_grow, 266);   /* 256 = 100 % */
@@ -174,8 +194,8 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_set_transform_scale_y(&st_grow_row, 287);
 
     lv_style_init(&st_row);
-    lv_style_set_radius(&st_row, 10);
-    lv_style_set_pad_hor(&st_row, 20);
+    lv_style_set_radius(&st_row, S(10));
+    lv_style_set_pad_hor(&st_row, S(20));
     lv_style_set_bg_color(&st_row, lv_color_hex(SURFACE_HI));
     lv_style_set_bg_opa(&st_row, LV_OPA_TRANSP);
     lv_style_init(&st_focus_fill);   /* focused rows and buttons: a dark accent tint inside */
@@ -184,8 +204,8 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_init(&st_button);
     lv_style_set_bg_color(&st_button, lv_color_hex(SURFACE_HI));
     lv_style_set_bg_opa(&st_button, LV_OPA_COVER);
-    lv_style_set_radius(&st_button, 12);
-    lv_style_set_pad_ver(&st_button, 14);
+    lv_style_set_radius(&st_button, S(12));
+    lv_style_set_pad_ver(&st_button, S(14));
     lv_style_set_text_align(&st_button, LV_TEXT_ALIGN_CENTER);
 
     /* A controller button where the console's icon is missing: a dark glyph
@@ -196,9 +216,9 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_set_text_color(&st_chip, lv_color_hex(BG));
     lv_style_set_text_font(&st_chip, f_s);
     lv_style_set_radius(&st_chip, LV_RADIUS_CIRCLE);
-    lv_style_set_min_width(&st_chip, 28);
-    lv_style_set_pad_hor(&st_chip, 7);
-    lv_style_set_pad_ver(&st_chip, 2);
+    lv_style_set_min_width(&st_chip, S(28));
+    lv_style_set_pad_hor(&st_chip, S(7));
+    lv_style_set_pad_ver(&st_chip, S(2));
     lv_style_set_text_align(&st_chip, LV_TEXT_ALIGN_CENTER);
 
     lv_style_init(&st_title_focus);
@@ -206,8 +226,8 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_init(&st_toggle);
     lv_style_set_bg_color(&st_toggle, lv_color_hex(SURFACE_HI));
     lv_style_set_bg_opa(&st_toggle, LV_OPA_COVER);
-    lv_style_set_radius(&st_toggle, 10);
-    lv_style_set_pad_ver(&st_toggle, 7);
+    lv_style_set_radius(&st_toggle, S(10));
+    lv_style_set_pad_ver(&st_toggle, S(7));
 
     lv_style_init(&st_toggle_on);
     lv_style_set_bg_color(&st_toggle_on, lv_color_hex(ACCENT));

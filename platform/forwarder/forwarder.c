@@ -1024,8 +1024,8 @@ static void fill_nacp(NacpStruct *nacp, const char *title, u64 tid)
 {
     memset(nacp, 0, sizeof *nacp);
     for (int i = 0; i < 16; i++) {
-        snprintf(nacp->lang[i].name, sizeof nacp->lang[i].name, "%s", title && title[0] ? title : "Ren'Py Game");
-        snprintf(nacp->lang[i].author, sizeof nacp->lang[i].author, "rpynx");
+        snprintf(nacp->lang_data.lang[i].name, sizeof nacp->lang_data.lang[i].name, "%s", title && title[0] ? title : "Ren'Py Game");
+        snprintf(nacp->lang_data.lang[i].author, sizeof nacp->lang_data.lang[i].author, "rpynx");
     }
     nacp->add_on_content_registration_type = 1;
     nacp->supported_language_flag = BIT(0);

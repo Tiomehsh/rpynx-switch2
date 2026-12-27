@@ -5,6 +5,10 @@
 #include <stdio.h>
 
 #include <SDL2/SDL.h>
+#ifdef __SWITCH2__
+#include <EGL/egl.h>
+extern void __nx_gpu_exit(void);
+#endif
 
 #include "log.h"
 
@@ -257,12 +261,39 @@ static void quit_sdl(void)
     SDL_InitSubSystem(SDL_INIT_TIMER);
     Uint32 init = SDL_WasInit(SDL_INIT_EVERYTHING);
     rsl_log("SDL shutdown: subsystems 0x%x", (unsigned)init);
+#ifdef __SWITCH2__
+    /* Ren'Py exits without calling SDL_GL_DeleteContext(), and ouncevk's
+     * nwindow_egl_terminate() does not destroy live EGLContexts, leaving
+     * Mesa's threaded_context util_queue worker running past SDL_Quit(). */
+    SDL_GLContext glctx = SDL_GL_GetCurrentContext();
+    if (glctx) {
+        rsl_log("SDL shutdown: deleting active GL context");
+        SDL_GL_MakeCurrent(NULL, NULL);
+        SDL_GL_DeleteContext(glctx);
+    } else {
+        EGLDisplay cur_dpy = eglGetCurrentDisplay();
+        EGLContext cur_ctx = eglGetCurrentContext();
+        if (cur_dpy != EGL_NO_DISPLAY && cur_ctx != EGL_NO_CONTEXT) {
+            rsl_log("SDL shutdown: deleting active EGL context");
+            eglMakeCurrent(cur_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+            eglDestroyContext(cur_dpy, cur_ctx);
+        }
+    }
+#endif
     for (size_t i = 0; i < sizeof subs / sizeof subs[0]; i++)
         if (init & subs[i].flag) {
             rsl_log("SDL shutdown: %s", subs[i].name);
             SDL_QuitSubSystem(subs[i].flag);
         }
     SDL_Quit();
+#ifdef __SWITCH2__
+    EGLDisplay dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (dpy != EGL_NO_DISPLAY)
+        eglTerminate(dpy);
+    eglReleaseThread();
+    rsl_log("SDL shutdown: __nx_gpu_exit");
+    __nx_gpu_exit();
+#endif
     rsl_log("SDL shutdown: done");
 }
 

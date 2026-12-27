@@ -392,8 +392,50 @@ def install_py2_compat():
         rlist.sort = compat_sort
 
 
+class _RefreshInfoProxy(object):
+    """Wraps pygame's VideoInfo so Ren'Py sees 120 Hz on Switch 2 instead of
+    SDL2's hardcoded 60 Hz, letting select_framerate() compute 8.33 ms frames."""
+
+    def __init__(self, info, hz):
+        self._info = info
+        self.refresh_rate = hz
+
+    def __getattr__(self, name):
+        return getattr(self._info, name)
+
+    def __repr__(self):
+        return repr(self._info)
+
+
+def install_high_refresh():
+    """On Switch 2 (RSL_SWITCH2_120HZ=1), report 120 Hz from renpy.display.get_info()
+    so GL2Draw.select_framerate() paces at 120 Hz + VRR instead of capping at 60 Hz."""
+    if os.environ.get("RSL_SWITCH2_120HZ") != "1":
+        return
+    orig = getattr(renpy.display, "get_info", None)
+    if orig is None or getattr(orig, "_rsl_120hz", False):
+        return
+
+    def get_info_120hz():
+        info = orig()
+        if info is None or getattr(info, "refresh_rate", 0) >= 120:
+            return info
+        return _RefreshInfoProxy(info, 120)
+
+    get_info_120hz._rsl_120hz = True
+    renpy.display.get_info = get_info_120hz
+
+
 def install_display():
     """Runs from rsl_bridge's display setup, once the game's config exists."""
+    install_high_refresh()
+    if os.environ.get("RSL_SWITCH2_120HZ") == "1":
+        draw = getattr(renpy.display, "draw", None)
+        if draw is not None and hasattr(draw, "select_framerate"):
+            try:
+                draw.select_framerate()
+            except Exception:
+                pass
     _install_open_notice()
     if _close_dying_streams not in renpy.config.python_exit_callbacks:
         renpy.config.python_exit_callbacks.append(_close_dying_streams)

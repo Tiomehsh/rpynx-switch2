@@ -67,7 +67,7 @@ lv_obj_t *para(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const ch
 {
     lv_obj_t *l = label(parent, font, color, text);
     lv_obj_set_width(l, lv_pct(100));
-    lv_obj_set_style_text_line_space(l, 8, 0);
+    lv_obj_set_style_text_line_space(l, S(8), 0);
     return l;
 }
 
@@ -108,9 +108,9 @@ void set_textf(lv_obj_t *l, const char *fmt, ...)
 lv_obj_t *meter(lv_obj_t *parent, int w)
 {
     lv_obj_t *b = lv_bar_create(parent);
-    lv_obj_set_size(b, w, 10);
-    lv_obj_set_style_radius(b, 5, LV_PART_MAIN);
-    lv_obj_set_style_radius(b, 5, LV_PART_INDICATOR);
+    lv_obj_set_size(b, w, S(10));
+    lv_obj_set_style_radius(b, S(5), LV_PART_MAIN);
+    lv_obj_set_style_radius(b, S(5), LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(b, lv_color_hex(SURFACE_HI), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(b, lv_color_hex(ACCENT), LV_PART_INDICATOR);
@@ -157,7 +157,7 @@ lv_obj_t *button(lv_obj_t *parent, const char *text, int width)
 
 lv_obj_t *card(lv_obj_t *parent, const char *title, int x, int y, int w, int h)
 {
-    lv_obj_t *c = flex(parent, LV_FLEX_FLOW_COLUMN, 12);
+    lv_obj_t *c = flex(parent, LV_FLEX_FLOW_COLUMN, S(12));
     lv_obj_add_style(c, &st_card, 0);
     lv_obj_set_pos(c, x, y);
     lv_obj_set_size(c, w, h);
@@ -169,23 +169,23 @@ lv_obj_t *card(lv_obj_t *parent, const char *title, int x, int y, int w, int h)
 /* "Key   value": returns the box the value goes in. */
 lv_obj_t *fact(lv_obj_t *parent, const char *key)
 {
-    lv_obj_t *row = flex(parent, LV_FLEX_FLOW_ROW, 12);
-    lv_obj_set_width(label(row, f_m, DIM, key), 130);
-    return flex(row, LV_FLEX_FLOW_ROW, 10);
+    lv_obj_t *row = flex(parent, LV_FLEX_FLOW_ROW, S(12));
+    lv_obj_set_width(label(row, f_m, DIM, key), S(130));
+    return flex(row, LV_FLEX_FLOW_ROW, S(10));
 }
 
 lv_obj_t *note(lv_obj_t *parent, uint32_t color, const char *text)
 {
-    lv_obj_t *n = flex(parent, LV_FLEX_FLOW_COLUMN, 6);
+    lv_obj_t *n = flex(parent, LV_FLEX_FLOW_COLUMN, S(6));
     lv_obj_set_width(n, lv_pct(100));
     lv_obj_set_style_bg_color(n, lv_color_hex(color), 0);
     lv_obj_set_style_bg_opa(n, LV_OPA_10, 0);
     lv_obj_set_style_border_color(n, lv_color_hex(color), 0);
-    lv_obj_set_style_border_width(n, 4, 0);
+    lv_obj_set_style_border_width(n, S(4), 0);
     lv_obj_set_style_border_side(n, LV_BORDER_SIDE_LEFT, 0);
-    lv_obj_set_style_radius(n, 8, 0);
-    lv_obj_set_style_pad_hor(n, 16, 0);
-    lv_obj_set_style_pad_ver(n, 12, 0);
+    lv_obj_set_style_radius(n, S(8), 0);
+    lv_obj_set_style_pad_hor(n, S(16), 0);
+    lv_obj_set_style_pad_ver(n, S(12), 0);
     para(n, f_m, TEXT, text);
     return n;
 }
@@ -206,8 +206,8 @@ void heading(lv_obj_t *list, const char *text, int above)
 {
     lv_obj_t *h = label(list, f_s, DIM, text);
     lv_obj_set_style_pad_top(h, above, 0);
-    lv_obj_set_style_pad_bottom(h, 8, 0);
-    lv_obj_set_style_pad_left(h, 20, 0);
+    lv_obj_set_style_pad_bottom(h, S(8), 0);
+    lv_obj_set_style_pad_left(h, S(20), 0);
 }
 
 /* A vertical scrolling area between header and footer, with room on every
@@ -219,7 +219,7 @@ lv_obj_t *scroller(lv_obj_t *parent, int y)
     lv_obj_set_pos(o, MARGIN - ROOM, y);
     lv_obj_set_size(o, W - 2 * (MARGIN - ROOM), H - FOOTER_H - y);
     lv_obj_set_style_pad_hor(o, ROOM, 0);
-    lv_obj_set_style_pad_ver(o, 24, 0);
+    lv_obj_set_style_pad_ver(o, S(24), 0);
     return o;
 }
 
@@ -240,10 +240,10 @@ lv_obj_t *overlay(lv_obj_t *parent)
 lv_obj_t *dialog_card(lv_obj_t *s)
 {
     u.dialog = overlay(s);
-    lv_obj_t *c = flex(u.dialog, LV_FLEX_FLOW_COLUMN, 18);
+    lv_obj_t *c = flex(u.dialog, LV_FLEX_FLOW_COLUMN, S(18));
     lv_obj_add_style(c, &st_card, 0);
-    lv_obj_set_style_pad_all(c, 32, 0);
-    lv_obj_set_width(c, 700);
+    lv_obj_set_style_pad_all(c, S(32), 0);
+    lv_obj_set_width(c, S(700));
     lv_obj_center(c);
     lv_obj_set_clickable(c, true);   /* a tap on the card is not one beside it */
     lv_obj_set_click_focusable(c, false);
@@ -302,9 +302,9 @@ void hints(lv_obj_t *row, const hint *h, int n)
 {
     lv_obj_clean(row);
     for (int i = 0; i < n; i++) {
-        lv_obj_t *one = flex(row, LV_FLEX_FLOW_ROW, 10);
+        lv_obj_t *one = flex(row, LV_FLEX_FLOW_ROW, S(10));
         tappable(one, action_tapped, h[i].a);
-        lv_obj_set_ext_click_area(one, 14);
+        lv_obj_set_ext_click_area(one, S(14));
         lv_obj_set_style_opa(one, LV_OPA_50, LV_STATE_PRESSED);
         if (h[i].a >= 0)
             button_chip(one, &g.in.cfg, key(h[i].a));

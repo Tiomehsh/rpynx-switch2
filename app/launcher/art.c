@@ -14,17 +14,27 @@
 #include "log.h"
 #include "ui.h"
 
+#ifdef __SWITCH2__
+#define VIEW_W       1920
+#define VIEW_H       1080
+#define FRAME_W      540
+#define FRAME_H      810
+#define FRAME_CX     (VIEW_W / 2)
+#define FRAME_CY     (144 + FRAME_H / 2)
+#define PAN_STEP_PX  42.0f
+#else
 #define VIEW_W       1280
 #define VIEW_H       720
 #define FRAME_W      360
 #define FRAME_H      540
 #define FRAME_CX     (VIEW_W / 2)
 #define FRAME_CY     (96 + FRAME_H / 2)
+#define PAN_STEP_PX  28.0f
+#endif
 #define COVER_OUT_W  300
 #define COVER_OUT_H  450
 #define ZOOM_MIN     0.4f
 #define ZOOM_MAX     4.0f
-#define PAN_STEP_PX  28.0f
 
 static uint8_t *src_rgb;
 static int src_w, src_h;

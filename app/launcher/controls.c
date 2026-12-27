@@ -124,7 +124,7 @@ void remap_capture_tick(void)
                 size_t n = strlen(names);
                 snprintf(names + n, sizeof names - n, "%s%s", n ? ", " : "", ui_action_name(a));
             }
-        status(ST_BAD, "%s \xe2\x86\x92 %s: also used by %s", ui_action_name(g.capture), ui_button_name(b), names);
+        status(ST_BAD, rsl_ui_tr("%s \xe2\x86\x92 %s: also used by %s"), ui_action_name(g.capture), ui_button_name(b), names);
     } else {
         status(ST_INFO, "%s \xe2\x86\x92 %s", ui_action_name(g.capture), ui_button_name(b));
     }

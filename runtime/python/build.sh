@@ -49,10 +49,10 @@ for p in "$HERE"/patches/*.diff; do
     patch -d "$SRC" -p1 --no-backup-if-mismatch -s <"$p"
 done
 
-# Toolchain environment for libnx (devkitPro's own portlibs settings), plus
-# the libnx link spec so configure's link tests see the real libc/libnx.
-source "$DEVKITPRO/switchvars.sh"
-export LDFLAGS="$LDFLAGS -specs=$DEVKITPRO/libnx/switch.specs"
+# Toolchain environment for libounce (Switch 2), plus
+# the libounce link spec so configure's link tests see the real libc/libounce.
+source "$DEVKITPRO/switch2vars.sh"
+export LDFLAGS="$LDFLAGS -specs=$DEVKITPRO/libounce/switch.specs"
 export CONFIG_SITE=$HERE/config.site
 export MODULE_BUILDTYPE=static
 export PKG_CONFIG=aarch64-none-elf-pkg-config

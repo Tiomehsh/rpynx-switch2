@@ -134,14 +134,14 @@ lv_obj_t *cover(lv_obj_t *parent, int i, int w, int h, lv_draw_buf_t *buf)
         show_cover(c, buf);
     if (!g.game_ok[i] || g.info[i].problem[0] || g.info[i].issues) {
         lv_obj_t *b = label(c, f_m, BG, "!");
-        lv_obj_set_size(b, 32, 32);
+        lv_obj_set_size(b, S(32), S(32));
         lv_obj_set_style_text_align(b, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_style_pad_top(b, (32 - lv_font_get_line_height(f_m)) / 2, 0);
+        lv_obj_set_style_pad_top(b, (S(32) - lv_font_get_line_height(f_m)) / 2, 0);
         lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(b, lv_color_hex(g.info[i].issues && g.game_ok[i] && !g.info[i].problem[0]
                                                   ? AMBER : RED), 0);
-        lv_obj_align(b, LV_ALIGN_TOP_RIGHT, -12, 12);
+        lv_obj_align(b, LV_ALIGN_TOP_RIGHT, S(-12), S(12));
     }
     return c;
 }

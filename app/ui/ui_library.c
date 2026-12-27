@@ -21,8 +21,8 @@ static const char *const menu_text[MENU_COUNT][2] = {
 
 static int banner(lv_obj_t *s, int y, uint32_t color, const char *text)
 {
-    lv_obj_set_pos(pill(s, color, text), MARGIN, y + 14);
-    return y + 14 + lv_font_get_line_height(f_s) + 22;
+    lv_obj_set_pos(pill(s, color, text), MARGIN, y + S(14));
+    return y + S(14) + lv_font_get_line_height(f_s) + S(22);
 }
 
 static const char *accent_name(void)
@@ -40,29 +40,29 @@ void side_menu(lv_obj_t *s, const char *title, const char *const (*text)[2], int
                       const char *dyn_sub)
 {
     u.menu = overlay(s);
-    lv_obj_t *p = flex(u.menu, LV_FLEX_FLOW_COLUMN, 4);
+    lv_obj_t *p = flex(u.menu, LV_FLEX_FLOW_COLUMN, S(4));
     u.menu_panel = p;
     lv_obj_add_style(p, &st_card, 0);
     lv_obj_set_style_radius(p, 0, 0);
-    lv_obj_set_style_pad_hor(p, 28 - ROOM, 0);
-    lv_obj_set_style_pad_ver(p, 24, 0);
-    lv_obj_set_size(p, 460, H);
+    lv_obj_set_style_pad_hor(p, S(28) - ROOM, 0);
+    lv_obj_set_style_pad_ver(p, S(24), 0);
+    lv_obj_set_size(p, S(460), H);
     lv_obj_align(p, LV_ALIGN_TOP_RIGHT, 0, 0);
     lv_obj_set_clickable(p, true);   /* a tap on the panel is not one beside it */
     lv_obj_set_click_focusable(p, false);
     lv_obj_set_style_pad_hor(label(p, f_l, TEXT, title), ROOM, 0);
     /* The items scroll when they do not fit (the console's font is taller);
      * the help stays at the bottom under a rule. */
-    lv_obj_t *list = flex(p, LV_FLEX_FLOW_COLUMN, 4);
+    lv_obj_t *list = flex(p, LV_FLEX_FLOW_COLUMN, S(4));
     lv_obj_set_width(list, lv_pct(100));
     lv_obj_set_flex_grow(list, 1);
     scrolls(list, LV_DIR_VER);
     lv_obj_set_style_pad_all(list, ROOM, 0);   /* the focus outline */
     for (int i = 0; i < n; i++) {
-        lv_obj_t *row = flex(list, LV_FLEX_FLOW_COLUMN, 4);
+        lv_obj_t *row = flex(list, LV_FLEX_FLOW_COLUMN, S(4));
         lv_obj_set_width(row, lv_pct(100));
         lv_obj_add_style(row, &st_row, 0);
-        lv_obj_set_style_pad_ver(row, 7, 0);
+        lv_obj_set_style_pad_ver(row, S(7), 0);
         focusable(row, NULL);
         lv_obj_add_style(row, &st_focus_fill, LV_STATE_FOCUSED);
         focus_text(row, label(row, f_m, TEXT, text[i][0]));
@@ -74,12 +74,12 @@ void side_menu(lv_obj_t *s, const char *title, const char *const (*text)[2], int
     lv_obj_t *foot = box(p);
     lv_obj_set_width(foot, lv_pct(100));
     lv_obj_set_style_pad_hor(foot, ROOM, 0);
-    lv_obj_t *bar = flex(foot, LV_FLEX_FLOW_ROW, 28);
+    lv_obj_t *bar = flex(foot, LV_FLEX_FLOW_ROW, S(28));
     lv_obj_set_width(bar, lv_pct(100));
     lv_obj_set_style_border_side(bar, LV_BORDER_SIDE_TOP, 0);
     lv_obj_set_style_border_width(bar, 1, 0);
     lv_obj_set_style_border_color(bar, lv_color_hex(LINE), 0);
-    lv_obj_set_style_pad_top(bar, 20, 0);
+    lv_obj_set_style_pad_top(bar, S(20), 0);
     hints(bar, HINTS(menu_hints));
 }
 
@@ -95,9 +95,9 @@ static void build_grid(lv_obj_t *s, int y)
     lv_obj_t *grid = scroller(s, y);
     lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_column(grid, GAP, 0);
-    lv_obj_set_style_pad_row(grid, 24, 0);
+    lv_obj_set_style_pad_row(grid, S(24), 0);
     for (int i = 0; i < g.game_count; i++) {
-        lv_obj_t *tile = flex(grid, LV_FLEX_FLOW_COLUMN, 10);
+        lv_obj_t *tile = flex(grid, LV_FLEX_FLOW_COLUMN, S(10));
         lv_obj_set_width(tile, COVER_W);
         make_room(tile);
         lv_obj_set_state_trickle(tile, true);
@@ -124,7 +124,7 @@ void status_pill(lv_obj_t *parent, const struct game_info *gi)
     else if (!strcmp(gi->state, "verified"))
         pill(parent, GREEN, rsl_ui_tr("Verified"));
     else
-        pill(parent, RED, !strcmp(gi->state, "unsupported") ? "Unsupported" : gi->state);
+        pill(parent, RED, !strcmp(gi->state, "unsupported") ? rsl_ui_tr("Unsupported") : gi->state);
 }
 
 /* Row layout: what the focused game is. Rebuilt when the
@@ -139,7 +139,7 @@ void row_info(void)
     lv_obj_t *t = label(u.info, f_hero, TEXT, title_of(i));
     lv_obj_set_width(t, lv_pct(100));
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_t *meta = flex(u.info, LV_FLEX_FLOW_ROW, 10);
+    lv_obj_t *meta = flex(u.info, LV_FLEX_FLOW_ROW, S(10));
     status_pill(meta, gi);
     if (gi->is_zip) {
         snprintf(buf, sizeof buf, "%.1f MB", (double)gi->zip_size / 1e6);
@@ -166,7 +166,7 @@ void row_info(void)
                  rsl_ui_tr("%d performance issues: see details"), gi->issues);
         note = buf;
     } else if (gi->recompile) {
-        note = "Ren'Py 7 game, recompiled for Ren'Py 8. Experimental.";
+        note = rsl_ui_tr("Ren'Py 7 game, recompiled for Ren'Py 8. Experimental.");
     }
     if (note) {
         lv_obj_t *n = label(u.info, f_m, color, note);
@@ -191,7 +191,7 @@ static void build_row(lv_obj_t *s, int y, lv_style_t *grow)
         focusable(u.covers[i], grow);
     }
     u.count = g.game_count;
-    u.info = flex(s, LV_FLEX_FLOW_COLUMN, 12);
+    u.info = flex(s, LV_FLEX_FLOW_COLUMN, S(12));
     lv_obj_set_width(u.info, W - 2 * MARGIN);
 }
 
@@ -203,12 +203,12 @@ static void build_shortcut_dialog(lv_obj_t *s)
         rsl_ui_tr("Create a HOME Menu shortcut for this loader (rpynx)?\n\nLaunching from "
                   "HOME gives full memory without holding R over another title.\n\nWarning: Installing "
                   "custom HOME forwarders may carry a ban risk on certain systems or online stock firmware. Use only offline or on emuMMC."));
-    lv_obj_t *row = flex(c, LV_FLEX_FLOW_ROW, 20);
+    lv_obj_t *row = flex(c, LV_FLEX_FLOW_ROW, S(20));
     make_room(row);
-    u.dialog_btn[SC_DECLINE] = button(row, rsl_ui_tr("Decline"), 220);
-    u.dialog_btn[SC_ACCEPT] = button(row, rsl_ui_tr("Create"), 220);
+    u.dialog_btn[SC_DECLINE] = button(row, rsl_ui_tr("Decline"), S(220));
+    u.dialog_btn[SC_ACCEPT] = button(row, rsl_ui_tr("Create"), S(220));
     u.dialog_n = SC_COUNT;
-    hints(flex(c, LV_FLEX_FLOW_ROW, 28), HINTS(shortcut_hints));
+    hints(flex(c, LV_FLEX_FLOW_ROW, S(28)), HINTS(shortcut_hints));
 }
 
 void build_library(lv_obj_t *s)
@@ -228,19 +228,19 @@ void build_library(lv_obj_t *s)
         y = banner(s, y, AMBER, rsl_ui_tr("The controller settings file was damaged; its backup copy was loaded."));
 
     if (!g.game_count) {
-        lv_obj_t *col = flex(s, LV_FLEX_FLOW_COLUMN, 12);
+        lv_obj_t *col = flex(s, LV_FLEX_FLOW_COLUMN, S(12));
         lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         label(col, f_l, TEXT, rsl_ui_tr("No games yet"));
         lv_obj_t *t = label(col, f_m, DIM, rsl_ui_tr("Send a game from the importer: press + and choose Add games over "
                                            "Wi-Fi.\nOr copy its folder or .zip archive to " GAMES_DIR "/"));
         lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_style_text_line_space(t, 8, 0);
+        lv_obj_set_style_text_line_space(t, S(8), 0);
         lv_obj_align(col, LV_ALIGN_CENTER, 0, 0);
     } else if (g.layout == LAYOUT_ROW) {
         /* One line of covers along the bottom, the focused game named above them. */
         build_row(s, H - FOOTER_H - COVER_H - 2 * ROW_ROOM, &st_grow_row);
-        lv_obj_set_pos(u.info, MARGIN, HEADER_H + 16);
-        lv_obj_set_width(u.info, 760);
+        lv_obj_set_pos(u.info, MARGIN, HEADER_H + S(16));
+        lv_obj_set_width(u.info, S(760));
     } else {
         build_grid(s, y);
     }
