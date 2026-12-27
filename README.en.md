@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Tiomehsh/rpynx-switch2/releases/latest"><img src="https://img.shields.io/github/v/release/Tiomehsh/rpynx-switch2?color=E60012" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch%202-E60012?logo=nintendoswitch&logoColor=white" alt="Nintendo Switch 2">
   <img src="https://img.shields.io/badge/Engine-Ren'Py%208.5.3-FF6B6B" alt="Ren'Py 8.5.3">
   <img src="https://img.shields.io/badge/Runtime-CPython%203.12.8-3776AB?logo=python&logoColor=white" alt="CPython 3.12.8">
@@ -34,18 +35,24 @@
 - **Clean return to launcher**: Tears down the active GL/EGL context and shuts down `ouncevk` cleanly on exit with zero stray threads.
 - **Switch 2 importer**: Imports games from folders, `.zip`, `.7z`, or `.rar` to an SD card or over Wi-Fi (FTP), tuned for Switch 2 1080p / 60 fps targets with 2:3 cover generation.
 
+## Download
+
+Download prebuilt Switch 2 binaries from the [latest release](https://github.com/Tiomehsh/rpynx-switch2/releases/latest):
+
+| File | SD Card Path / Description |
+|---|---|
+| [rpynx-switch2-v1.0.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.0.0-sd.zip) | Recommended: extract directly to the root of your Switch 2 SD card |
+| [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | Graphical library launcher → `/switch/renpy-loader/renpy-loader.nro` |
+| [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 runtime → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
+| [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | SHA-256 checksums |
+
 ## Quick Start
 
-### 1. Deploy to SD Card
+### 1. Launch in Full-Memory Mode
 
-Copy the built binaries to your Switch 2 SD card:
+After copying the files to your SD card, hold **R** while opening any title from the HOME menu to enter Homebrew Menu, then launch `rpynx`.
 
-| Binary | SD Card Path | Purpose |
-|---|---|---|
-| `dist/renpy-loader.nro` | `/switch/renpy-loader/renpy-loader.nro` | Graphical library launcher |
-| `dist/renpy-runtime.nro` | `/switch/renpy-loader/runtimes/renpy-runtime.nro` | Python 3.12 + Ren'Py 8.5.3 runtime |
-
-> **Full-memory mode is required**: Hold **R** while opening any title from the HOME menu to enter Homebrew Menu, then launch `rpynx`. Applet mode (Album) does not have enough memory for games.
+> Applet mode (Album) does not have enough memory to run games.
 
 ### 2. Import Games
 

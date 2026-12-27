@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Tiomehsh/rpynx-switch2/releases/latest"><img src="https://img.shields.io/github/v/release/Tiomehsh/rpynx-switch2?color=E60012" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch%202-E60012?logo=nintendoswitch&logoColor=white" alt="Nintendo Switch 2">
   <img src="https://img.shields.io/badge/Engine-Ren'Py%208.5.3-FF6B6B" alt="Ren'Py 8.5.3">
   <img src="https://img.shields.io/badge/Runtime-CPython%203.12.8-3776AB?logo=python&logoColor=white" alt="CPython 3.12.8">
@@ -34,18 +35,24 @@
 - **干净返回启动器**：退出游戏时完整释放 OpenGL/EGL 上下文与 GPU 线程，无残留报错返回游戏库。
 - **Switch 2 导入工具**：支持从文件夹、`.zip`、`.7z`、`.rar` 提取游戏资源并通过 SD 卡或 Wi-Fi（FTP）推送，按 Switch 2 1080p / 60 fps 规格评估媒体并自动生成 2:3 高清封面。
 
+## 下载预编译包
+
+前往 [最新 Release](https://github.com/Tiomehsh/rpynx-switch2/releases/latest) 直接下载，无需自行编译：
+
+| 文件 | SD 卡路径 / 说明 |
+|---|---|
+| [rpynx-switch2-v1.0.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.0.0-sd.zip) | 推荐：直接解压到 Switch 2 SD 卡根目录即可使用 |
+| [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | 图形化启动器 → `/switch/renpy-loader/renpy-loader.nro` |
+| [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 运行时 → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
+| [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | 发布文件 SHA-256 校验和 |
+
 ## 快速使用
 
-### 1. 部署到 SD 卡
+### 1. 满内存模式启动
 
-将编译好的两个 `.nro` 放入 Switch 2 SD 卡对应目录：
+将上面的文件放到 SD 卡对应目录后，在主界面按住 **R** 键打开任意游戏进入 Homebrew Menu，再启动 `rpynx`。
 
-| 文件 | SD 卡路径 | 用途 |
-|---|---|---|
-| `dist/renpy-loader.nro` | `/switch/renpy-loader/renpy-loader.nro` | 图形化游戏库启动器 |
-| `dist/renpy-runtime.nro` | `/switch/renpy-loader/runtimes/renpy-runtime.nro` | Python 3.12 + Ren'Py 8.5.3 运行时 |
-
-> **必须使用满内存模式启动**：在主界面按住 **R** 键打开任意游戏进入 Homebrew Menu，再启动 `rpynx`。直接从相册（Applet 模式）打开会因内存不足而拒绝启动游戏。
+> 直接从相册（Applet 模式）打开会因可用内存不足而拒绝启动游戏。
 
 ### 2. 导入游戏
 
