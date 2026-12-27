@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="app/launcher/icon.jpg" width="140" alt="rpynx-switch2">
+</p>
+
+<h1 align="center">rpynx-switch2</h1>
+
+<p align="center">
+  <strong>Play Ren'Py visual novels natively on Nintendo Switch 2</strong><br>
+  <sub>Ren'Py 8.5.3 · CPython 3.12.8 · Native 1080p · 120 Hz + VRR · Simplified Chinese UI</sub>
+</p>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch%202-E60012?logo=nintendoswitch&logoColor=white" alt="Nintendo Switch 2">
+  <img src="https://img.shields.io/badge/Engine-Ren'Py%208.5.3-FF6B6B" alt="Ren'Py 8.5.3">
+  <img src="https://img.shields.io/badge/Runtime-CPython%203.12.8-3776AB?logo=python&logoColor=white" alt="CPython 3.12.8">
+  <img src="https://img.shields.io/badge/Display-1080p%20%C2%B7%20120Hz%20VRR-00C853" alt="1080p 120Hz VRR">
+  <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License">
+</p>
+
+> Native Nintendo Switch 2 (`ounce-devkit` / `libounce` / `ouncevk`) port of [nixentric/rpynx](https://github.com/nixentric/rpynx). Unofficial homebrew, not affiliated with Ren'Py or Nintendo. Intended for legally obtained, DRM-free Ren'Py games.
+
+---
+
+## Highlights
+
+- **Native Switch 2 GPU acceleration**: Links against `libounce` and `ouncevk` (Mesa Zink + NVK Vulkan 1.4 / OpenGL ES 3.2).
+- **Native 1080p launcher**: 1920×1080 dot-for-dot LVGL interface with Simplified Chinese localization and system shared-font fallback.
+- **120 Hz + VRR runtime**: Requests 120 Hz variable refresh rate via `nwindowSetFrameRates` with 120 Hz Ren'Py frame pacing and 8 ms controller polling.
+- **Native fullscreen & multilingual keyboard**: Starts directly at native 1080p fullscreen and opens the full-language system software keyboard (including CJK / Pinyin IME with dictionary support).
+- **Clean return to launcher**: Tears down the active GL/EGL context and shuts down `ouncevk` cleanly on exit with zero stray threads.
+- **Switch 2 importer**: Imports games from folders, `.zip`, `.7z`, or `.rar` to an SD card or over Wi-Fi (FTP), tuned for Switch 2 1080p / 60 fps targets with 2:3 cover generation.
+
+## Quick Start
+
+### 1. Deploy to SD Card
+
+Copy the built binaries to your Switch 2 SD card:
+
+| Binary | SD Card Path | Purpose |
+|---|---|---|
+| `dist/renpy-loader.nro` | `/switch/renpy-loader/renpy-loader.nro` | Graphical library launcher |
+| `dist/renpy-runtime.nro` | `/switch/renpy-loader/runtimes/renpy-runtime.nro` | Python 3.12 + Ren'Py 8.5.3 runtime |
+
+> **Full-memory mode is required**: Hold **R** while opening any title from the HOME menu to enter Homebrew Menu, then launch `rpynx`. Applet mode (Album) does not have enough memory for games.
+
+### 2. Import Games
+
+Use either the GUI (`importer/rsl_import_gui.py`) or CLI (`importer/rsl_import.py`):
+
+```bash
+# Export to a mounted SD card
+python3 importer/rsl_import.py /path/to/MyGame.zip --out /Volumes/SWITCH_SD
+
+# Or send over Wi-Fi (FTP) directly to Switch 2
+python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
+```
+
+> On FAT32 SD cards, split any single `.rpa` archive larger than 4 GiB into smaller standard RPA-3.0 volumes before importing.
+
+### 3. Default Controls
+
+| Button | Action | Button | Action |
+|---|---|---|---|
+| **A** | Confirm / Advance | **L / R** | Rollback / Roll forward |
+| **B** | Back / Cancel | **ZR (hold)** | Skip |
+| **X** | Hide dialogue UI | **+** | Game menu (Save / Settings / Quit) |
+| **Y** | Dialogue history | **Hold + and − (3 s)** | Reset default bindings |
+
+Every action can be remapped inside the launcher (**+** → **Controller settings**). Touchscreen input and right-stick virtual cursor are supported out of the box.
+
+## Build with Docker
+
+Requires Docker (on macOS, [OrbStack](https://orbstack.dev/) or Colima works cleanly).
+
+### 1. Build the Switch 2 container image
+
+Clone [ouncebrew/ounce-devkit](https://github.com/ouncebrew/ounce-devkit) alongside this repository and build the toolchain image:
+
+```bash
+git clone https://github.com/ouncebrew/ounce-devkit.git ../ounce-devkit
+docker build -f Dockerfile.switch2 -t ns2-renpy-build ..
+```
+
+### 2. Compile libraries and `.nro` binaries
+
+```bash
+# First-time build: compile CPython 3.12.8 and Ren'Py 8.5.3 static libraries
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build \
+  sh -c "runtime/python/build.sh && runtime/renpy/build.sh"
+
+# Build launcher -> dist/renpy-loader.nro
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build make -j8
+
+# Build runtime -> dist/renpy-runtime.nro
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build make PROGRAM=runtime -j8
+```
+
+## Credits & License
+
+- Upstream project: [nixentric/rpynx](https://github.com/nixentric/rpynx)
+- Switch 2 devkit: [ouncebrew/ounce-devkit](https://github.com/ouncebrew/ounce-devkit)
+- License: [MIT License](LICENSE)

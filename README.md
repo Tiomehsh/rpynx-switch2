@@ -1,195 +1,106 @@
 <p align="center">
-  <img src="app/launcher/icon.jpg" width="160" alt="rpynx">
+  <img src="app/launcher/icon.jpg" width="140" alt="rpynx-switch2">
 </p>
 
-<h1 align="center">rpynx</h1>
+<h1 align="center">rpynx-switch2</h1>
 
 <p align="center">
-  <b>Play Ren'Py games on Switch</b><br>
-  <sub>Unofficial homebrew. Not affiliated with Ren'Py or Nintendo.</sub>
+  <strong>在 Nintendo Switch 2 上原生运行 Ren'Py 视觉小说</strong><br>
+  <sub>Ren'Py 8.5.3 · CPython 3.12.8 · 原生 1080p · 120 Hz + VRR · 简体中文界面</sub>
 </p>
 
-A Nintendo Switch homebrew loader (`.nro`) meant to run legally obtained, DRM-free Ren'Py
-games from the SD card, with a first-class remappable controller system.
+<p align="center">
+  <a href="README.md">简体中文</a> · <a href="README.en.md">English</a>
+</p>
 
-**Status: a preview.** Ren'Py 8.5.3 games run on a real Switch: they render with GLES 3.2,
-play audio, save and load, and survive sleep (hardware runs 5–27). The graphical library with
-covers (run 28) and sending games over Wi-Fi from the importer (run 29) are tested on a Switch
-too. Docked play and controller reconnect are not. See [BUILD_STATUS.md](BUILD_STATUS.md) for
-what is built, tested and hardware-verified.
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch%202-E60012?logo=nintendoswitch&logoColor=white" alt="Nintendo Switch 2">
+  <img src="https://img.shields.io/badge/Engine-Ren'Py%208.5.3-FF6B6B" alt="Ren'Py 8.5.3">
+  <img src="https://img.shields.io/badge/Runtime-CPython%203.12.8-3776AB?logo=python&logoColor=white" alt="CPython 3.12.8">
+  <img src="https://img.shields.io/badge/Display-1080p%20%C2%B7%20120Hz%20VRR-00C853" alt="1080p 120Hz VRR">
+  <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License">
+</p>
 
-## Download
+> 基于 [nixentric/rpynx](https://github.com/nixentric/rpynx) 面向 Nintendo Switch 2（`ounce-devkit` / `libounce` / `ouncevk`）的原生移植版。本程序为非官方自制软件，与 Ren'Py 及任天堂无关联，仅用于运行合法获取的无 DRM Ren'Py 游戏。
 
-From the [latest release](https://github.com/nixentric/rpynx/releases/latest); no need to build
-anything yourself.
+---
 
-| File | What it is |
-|---|---|
-| [renpy-loader.nro](https://github.com/nixentric/rpynx/releases/latest/download/renpy-loader.nro) | The loader: copy it to `switch/renpy-loader/` on the SD card |
-| [renpy-runtime.nro](https://github.com/nixentric/rpynx/releases/latest/download/renpy-runtime.nro) | Python and Ren'Py: copy it to `switch/renpy-loader/runtimes/` |
-| [rpynx-importer-windows.exe](https://github.com/nixentric/rpynx/releases/latest/download/rpynx-importer-windows.exe) | The importer for Windows |
-| [rpynx-importer-macos-arm64.dmg](https://github.com/nixentric/rpynx/releases/latest/download/rpynx-importer-macos-arm64.dmg) | The importer for Macs with Apple silicon: drag it to Applications |
-| [rpynx-importer-python.zip](https://github.com/nixentric/rpynx/releases/latest/download/rpynx-importer-python.zip) | The importer as Python, for Linux and Intel Macs: `python3 rsl_import.py` |
+## 核心特性
 
-Every release has every file; parts that did not change are the previous release's files, as
-its notes say. `SHA256SUMS.txt` in each release has the checksums. The importer apps are not
-signed: macOS asks to confirm (right-click, Open), Windows shows SmartScreen (More info, Run
-anyway). How to install and import a game: [rpynx.nixentric.com](https://rpynx.nixentric.com/getting-started/install/).
+- **原生 Switch 2 GPU 加速**：链接 `libounce` 与 `ouncevk`（Mesa Zink + NVK Vulkan 1.4 / OpenGL ES 3.2）。
+- **原生 1080p 简体中文启动器**：1920×1080 点对点 LVGL 界面，内置简体中文界面与系统共享字库回退。
+- **120 Hz + VRR 运行时**：通过 `nwindowSetFrameRates` 请求 120 Hz 可变刷新率，配套 120 Hz 帧节拍与 8 ms 手柄轮询。
+- **原生满屏与全语言输入法**：启动即锁定原生 1080p 全屏输出；游戏内文本输入框支持系统全语言键盘（含简体中文拼音与词库联想）。
+- **干净返回启动器**：退出游戏时完整释放 OpenGL/EGL 上下文与 GPU 线程，无残留报错返回游戏库。
+- **Switch 2 导入工具**：支持从文件夹、`.zip`、`.7z`、`.rar` 提取游戏资源并通过 SD 卡或 Wi-Fi（FTP）推送，按 Switch 2 1080p / 60 fps 规格评估媒体并自动生成 2:3 高清封面。
 
-Releases are made by [.github/workflows/release.yml](.github/workflows/release.yml) when a tag
-`v<APP_VERSION>` is pushed.
+## 快速使用
 
-## Quick use
+### 1. 部署到 SD 卡
 
-### 1. Install, once
+将编译好的两个 `.nro` 放入 Switch 2 SD 卡对应目录：
 
-1. A Switch that runs homebrew: Atmosphère and the Homebrew Menu.
-2. On the SD card: `renpy-loader.nro` to `switch/renpy-loader/`, and `renpy-runtime.nro` to
-   `switch/renpy-loader/runtimes/`.
-3. Start rpynx with **full memory**: on the HOME menu, hold **R** while you open any game, keep
-   holding until the Homebrew Menu appears, then open rpynx. Opened from the Album, it has too
-   little memory and games do not start.
+| 文件 | SD 卡路径 | 用途 |
+|---|---|---|
+| `dist/renpy-loader.nro` | `/switch/renpy-loader/renpy-loader.nro` | 图形化游戏库启动器 |
+| `dist/renpy-runtime.nro` | `/switch/renpy-loader/runtimes/renpy-runtime.nro` | Python 3.12 + Ren'Py 8.5.3 运行时 |
 
-### 2. Import a game, on your computer
+> **必须使用满内存模式启动**：在主界面按住 **R** 键打开任意游戏进入 Homebrew Menu，再启动 `rpynx`。直接从相册（Applet 模式）打开会因内存不足而拒绝启动游戏。
 
-Before you start:
+### 2. 导入游戏
 
-- **No need to unpack the game.** Give the importer the game's folder, or its `.zip`, `.7z` or
-  `.rar` as downloaded. It takes only what the Switch needs: the `game/` folder (scripts,
-  pictures, sound, `.rpa` archives). The Windows, Mac and Linux launchers, `renpy/` and `lib/`
-  stay behind, because the Switch runtime has its own engine. The original is never changed.
-- **Tools it may want:** [7-Zip](https://www.7-zip.org/) for `.7z` and `.rar` only;
-  [FFmpeg](https://ffmpeg.org/) for the cover, the video check and *Optimize*. A folder or a
-  `.zip` needs neither.
-- **Optimize** (`--optimize`): turn it on when the report flags videos above 30 fps. They are
-  re-encoded at 30 fps, same size, so they play smoothly on the console; nothing else is
-  touched. When the report says `Switch performance: OK`, it is not needed.
-- A **Ren'Py 7** game (Python 2): turn on *Recompile* (`--recompile`), so Ren'Py 8.5.3
-  compiles its scripts on the console.
-
-Then:
-
-1. Open the importer and drop the game's folder or archive on its window. Read the report:
-   the status, and anything that needs attention.
-2. Choose where it goes: the **SD card**, or **Switch over Wi-Fi**. For Wi-Fi, open rpynx on
-   the Switch, press **+**, choose **Add games over Wi-Fi**, and type the address it shows.
-3. **Export.** Over Wi-Fi the Switch shows a progress bar, then "*title* arrived".
-
-The same from the command line:
+使用仓库内置的导入器（支持图形界面 `importer/rsl_import_gui.py` 与命令行 `importer/rsl_import.py`）：
 
 ```bash
-python3 rsl_import.py ~/Downloads/MyGame.zip --optimize --out ftp://192.168.1.20:5000
+# 导入到本地 SD 卡目录
+python3 importer/rsl_import.py /path/to/MyGame.zip --out /Volumes/SWITCH_SD
+
+# 或通过 Wi-Fi (FTP) 直接推送到 Switch 2
+python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
 ```
 
-### 3. Play
+> 若使用 FAT32 格式 SD 卡且单个 `.rpa` 超过 4 GiB，请先按 RPA-3.0 拆分为多个小于 4 GiB 的分卷再导入。
 
-1. In the library, choose the game, press **A** for its details, then **Launch**.
-2. **A** advances the story and chooses, **B** goes back, **X** hides the text box, **Y** shows
-   the history, **L**/**R** roll back and forward, **ZR** held skips, **+** opens the game menu
-   to save and load. Every button can be remapped (+ → *Controller settings*).
-3. *Quit* in the game menu returns to the library. Saves stay on the SD card, per game.
-4. Buttons stopped working? Hold **+** and **−** together for 3 seconds: the default controls
-   come back.
+### 3. 默认手柄操作
 
-Full guide: [rpynx.nixentric.com](https://rpynx.nixentric.com/).
+| 按键 | 功能 | 按键 | 功能 |
+|---|---|---|---|
+| **A** | 确认 / 下一句 | **L / R** | 回看 / 前进 |
+| **B** | 返回 / 取消 | **ZR（按住）** | 快进 |
+| **X** | 隐藏对话框 | **+** | 打开游戏菜单（存档 / 设置 / 退出） |
+| **Y** | 对话历史 | **+ 与 − 长按 3 秒** | 恢复默认键位 |
 
-## Build it yourself (macOS Apple Silicon, Linux, or Windows with WSL 2)
+所有按键均可在启动器内按 **+** → **手柄设置** 自定义映射；支持触屏直接点击与右摇杆虚拟光标。
 
-Requires Docker. On macOS without Docker Desktop:
+## 使用 Docker 从源码构建
+
+需要 Docker（macOS 推荐使用 [OrbStack](https://orbstack.dev/) 或 Colima）。
+
+### 1. 准备 Switch 2 工具链并构建镜像
+
+将 [ouncebrew/ounce-devkit](https://github.com/ouncebrew/ounce-devkit) 克隆到本仓库同级目录后构建编译容器：
 
 ```bash
-brew install colima docker
+git clone https://github.com/ouncebrew/ounce-devkit.git ../ounce-devkit
+docker build -f Dockerfile.switch2 -t ns2-renpy-build ..
 ```
+
+### 2. 编译静态库与 `.nro`
 
 ```bash
-colima start --cpu 4 --memory 4 --vm-type vz
+# 首次构建：编译 CPython 3.12.8 与 Ren'Py 8.5.3 静态库
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build \
+  sh -c "runtime/python/build.sh && runtime/renpy/build.sh"
+
+# 编译启动器 -> dist/renpy-loader.nro
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build make -j8
+
+# 编译运行时 -> dist/renpy-runtime.nro
+docker run --rm -v "$PWD":/src -w /src ns2-renpy-build make PROGRAM=runtime -j8
 ```
 
-On Windows, build inside WSL 2 with Ubuntu: the scripts are POSIX shell and want a Linux file
-system. Not tried yet on Windows; the same steps work on Linux.
+## 致谢与许可
 
-```powershell
-wsl --install -d Ubuntu
-```
-
-In the Ubuntu shell, Docker comes either from Docker Desktop for Windows (Settings → Resources
-→ WSL integration: on for Ubuntu) or from Ubuntu itself:
-
-```bash
-sudo apt install docker.io git && sudo usermod -aG docker $USER
-```
-
-Clone the repository into the Linux home (`~/rpynx`), not under `/mnt/c/`: files there are slow
-to build from and lose their executable bits.
-
-Then:
-
-```bash
-scripts/build.sh
-```
-
-Output: `dist/renpy-loader.nro`. The runtime (static CPython; first build ~10 min):
-
-```bash
-scripts/build.sh python
-```
-
-```bash
-scripts/build.sh runtime
-```
-
-Add the Ren'Py engine (between `python` and `runtime`; ~5 min first time):
-
-```bash
-scripts/build.sh renpy
-```
-
-Output: `dist/renpy-runtime.nro`. Desktop integration test (official Ren'Py SDK + our bridge):
-
-```bash
-tests/integration/renpy_desktop/run.sh
-```
-
-The toolchain is the pinned `devkitpro/devkita64:20260219`
-image (digest in `scripts/build.sh`). No Nintendo SDK files are used or needed.
-
-Host unit tests (Apple clang or gcc, no Docker; the screen mockups in it need macOS's `sips`):
-
-```bash
-scripts/test.sh
-```
-
-## Documentation
-
-- [docs/INSTALL.md](docs/INSTALL.md): installing on the Switch, SD card layout, controls
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, design decisions, pinned versions, runtime plan
-- [docs/HARDWARE_TESTS.md](docs/HARDWARE_TESTS.md): real-console test checklist
-- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md): compatibility matrix
-
-## Legal
-
-This repository contains no game assets and no Nintendo SDK material, and it does not
-circumvent DRM. Use only games you own in DRM-free form.
-
-The project's own source code is under the MIT License ([LICENSE](LICENSE)).
-
-Third-party code in this repository: cJSON 1.7.18 (MIT, `third_party/cjson/LICENSE`).
-LVGL 9.6.0 (MIT) is not stored here: `third_party/lvgl/fetch.sh` downloads it, checksummed.
-
-The built `.nro` files also contain third-party code under its own licenses, which MIT does
-not replace:
-- `renpy-loader.nro`: libnx (ISC), cJSON (MIT), LVGL (MIT) with its bundled stb_truetype
-  (MIT or public domain), TJpgDec (ChaN's free licence) and the Montserrat font (SIL OFL 1.1).
-  The text font and button icons are the console's own, read from its shared memory at run
-  time; nothing of them is in the `.nro`.
-- `renpy-runtime.nro`: CPython (PSF), Ren'Py (MIT, with LGPL-derived parts), the Ren'Py SDK's
-  fonts (Source Han Sans Lite and Vazirmatn, SIL OFL 1.1),
-  SDL2 (zlib), Mesa (MIT), libnx (ISC) and others.
-  - It also statically links devkitPro's switch-ffmpeg, which is **built with `--enable-gpl`**.
-  - So the runtime binary as a whole is covered by the **GPL (version 2 or later)**.
-  - Anyone who distributes it must provide the complete corresponding source, or a written
-    offer for it. Personal use is not affected. Each release of this repository attaches
-    FFmpeg's source (`ffmpeg-7.1.tar.xz`, devkitPro's switch-ffmpeg 7.1) next to the runtime;
-    the rest is this repository at the release's tag, built in the pinned devkitPro image.
-  - To make it LGPL instead, build FFmpeg without `--enable-gpl`. LGPL relinking materials
-    would still be needed, because it is linked statically.
+- 上游项目：[nixentric/rpynx](https://github.com/nixentric/rpynx)
+- Switch 2 工具链：[ouncebrew/ounce-devkit](https://github.com/ouncebrew/ounce-devkit)
+- 开源协议：[MIT License](LICENSE)
