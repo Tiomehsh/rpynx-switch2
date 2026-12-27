@@ -14,12 +14,13 @@ from .rpa import archive_media, extract_member, read_member, rpa_index
 from .tools import FFMPEG, FFPROBE, find_tool, run
 
 
-# What keeps the Switch smooth and cool. Video is decoded in software on a ~1 GHz
-# Cortex-A57, and the handheld screen is 1280x720 (1920x1080 docked).
-SWITCH_SCREEN = (1280, 720)
+# Switch 2 hardware budgets: 1080p native handheld screen, 8-core Cortex-A78C CPU
+# (handles 60 fps 1080p VP9), 12 GiB RAM, and Ren'Py 8.5.3 GL2 auto-tiles textures
+# above gl2draw's 4096x4096 tile cap (gl2texture.pyx:load_surface).
+SWITCH_SCREEN = (1920, 1080)
 DOCKED_SCREEN = (1920, 1080)
-MAX_VIDEO_FPS = 30
-MAX_TEXTURE = 4096                 # GL_MAX_TEXTURE_SIZE on the Switch (Ren'Py log, run 13)
+MAX_VIDEO_FPS = 60
+MAX_TEXTURE = 16384
 HEAVY_CODECS = ("hevc", "av1")     # the most expensive to decode in software
 
 # --optimize re-encodes in the same codec family (the game names the file), at
@@ -196,8 +197,8 @@ def reencode(source, target, codec):
 
 
 # The loader's cover (docs/LOADER_UI.md "Covers"): a baseline JPEG of this size, next
-# to game/, named by the manifest's "cover".
-ART = {"cover": (300, 450)}
+# to game/, named by the manifest's "cover". Native 1080p detail cover is 450x675.
+ART = {"cover": (450, 675)}
 MENU_ART = "gui/main_menu.png"     # Ren'Py's template default for gui.main_menu_background
 _SCRIPT_TEXT_EXTS = (".rpy", ".rpym")
 _SCRIPT_COMPILED_EXTS = (".rpyc", ".rpymc")
@@ -433,9 +434,18 @@ def _menu_art_parts(gamedir, files, workdir, extra=None):
         except (OSError, struct.error):
             return 0
 
+    def is_flat_image(path):
+        try:
+            from PIL import Image, ImageStat
+            with Image.open(path) as im:
+                stat = ImageStat.Stat(im.convert("RGB").resize((32, 32)))
+                return max(stat.stddev) < 4.0
+        except Exception:
+            return False
+
     def is_plain_bg(found):
         base = found[0].split("（", 1)[0].rsplit("/", 1)[-1]
-        return bool(_PLAIN_BG_RE.match(base))
+        return bool(_PLAIN_BG_RE.match(base)) or is_flat_image(found[1])
 
     # Fast path: direct gui.main_menu_background image path or standard gui/main_menu.* cover.
     gui_rpy_path = extra.get("gui.rpy") or os.path.join(gamedir, "gui.rpy")
@@ -447,7 +457,7 @@ def _menu_art_parts(gamedir, files, workdir, extra=None):
             return found[0], found[1], None
     for ext in IMAGE_EXTS:
         found = resolve("gui/main_menu" + ext, "menu")
-        if found:
+        if found and not is_flat_image(found[1]):
             return found[0], found[1], None
 
     rpy_texts, rpyc_texts = _collect_scripts(gamedir, files, extra)
