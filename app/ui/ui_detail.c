@@ -121,9 +121,8 @@ void build_detail(lv_obj_t *s)
     /* Bottom right, whatever the length of the facts: the buttons, Launch last. */
     lv_obj_t *row = flex(s, LV_FLEX_FLOW_ROW, S(12));
     make_room(row);
-    u.items[DETAIL_PICTURE] = button(row, rsl_ui_tr("Change picture"), S(132));
-    u.items[DETAIL_CONTROLS] = button(row, rsl_ui_tr("Controller settings"), S(132));
-    u.items[DETAIL_SHORTCUT] = button(row, rsl_ui_tr("Add to HOME"), S(156));
+    u.items[DETAIL_PICTURE] = button(row, rsl_ui_tr("Change picture"), S(150));
+    u.items[DETAIL_CONTROLS] = button(row, rsl_ui_tr("Controller settings"), S(150));
     u.items[DETAIL_LAUNCH] = play_button(row, gi->is_zip ? rsl_ui_tr("Unpack") :
                                          problem[0] ? rsl_ui_tr("Can't launch") : rsl_ui_tr("Launch"), S(186));
     if (!gi->is_zip && problem[0]) {   /* dim even when focused */
@@ -131,7 +130,7 @@ void build_detail(lv_obj_t *s)
         lv_obj_set_style_text_color(u.items[DETAIL_LAUNCH], lv_color_hex(DIM), LV_STATE_FOCUSED);
     }
     if (gi->is_zip) {
-        for (int k = DETAIL_SHORTCUT; k < DETAIL_COUNT; k++) {
+        for (int k = DETAIL_CONTROLS; k < DETAIL_COUNT; k++) {
             lv_obj_set_style_text_color(u.items[k], lv_color_hex(DIM), 0);
             lv_obj_set_style_text_color(u.items[k], lv_color_hex(DIM), LV_STATE_FOCUSED);
         }

@@ -50,10 +50,6 @@ void go_library(void)
 {
     go(SCR_LIBRARY);
     g.sel = m.lib_sel < g.game_count ? m.lib_sel : 0;
-    if (!m.shortcut_prompted) {
-        g.dialog_open = true;
-        g.dialog_sel = SC_DECLINE;
-    }
 }
 
 static void menu_action(rsl_action a)
@@ -89,25 +85,6 @@ static void menu_action(rsl_action a)
  * their edges. */
 static void library_action(rsl_action a)
 {
-    if (g.dialog_open) {
-        if (a == RSL_ACT_LEFT)
-            g.dialog_sel = SC_DECLINE;
-        else if (a == RSL_ACT_RIGHT)
-            g.dialog_sel = SC_ACCEPT;
-        else if (a == RSL_ACT_BACK) {
-            g.dialog_open = false;
-            m.shortcut_prompted = true;
-            save_settings();
-        } else if (a == RSL_ACT_CONFIRM) {
-            int choice = g.dialog_sel;
-            g.dialog_open = false;
-            m.shortcut_prompted = true;
-            save_settings();
-            if (choice == SC_ACCEPT)
-                create_self_shortcut();
-        }
-        return;
-    }
     int n = g.game_count, step = g.layout == LAYOUT_GRID ? COLS : 0;
     if (g.menu_open) {
         menu_action(a);
@@ -247,8 +224,6 @@ static void on_action(rsl_action a)
                 launch(g.game);
             else if (g.info[g.game].is_zip)
                 status(ST_INFO, rsl_ui_tr("Unpack this game before configuring controls or cover."));
-            else if (g.sel == DETAIL_SHORTCUT)
-                create_shortcut(g.game);
             else if (g.sel == DETAIL_CONTROLS)
                 game_controls(g.game, SCR_DETAIL);
             else if (g.sel == DETAIL_PICTURE)

@@ -44,6 +44,7 @@ import rsl_compat
 import rsl_diag
 import rsl_focus
 import rsl_keyboard
+import rsl_overlay
 from rsl_locale import tr
 
 _monotonic = getattr(time, "monotonic", getattr(_rslnx, "monotonic", time.time))
@@ -91,8 +92,7 @@ def _toggle_quick_menu():
 
 
 def _overlay():
-    # ponytail: the in-game loader overlay (remap/test/settings) is Milestone 6.
-    renpy.exports.notify(tr("Loader overlay is unavailable."))
+    rsl_overlay.toggle()
 
 
 def _setup_display():
@@ -102,6 +102,7 @@ def _setup_display():
     _install_touch_cursor()
     rsl_focus.install()
     rsl_compat.install_display()
+    rsl_overlay.install()
     # Ren'Py also matches these names against ordinary key/mouse events, and
     # a name missing from config.keymap is parsed as a key specifier (error).
     for name in NAMED.values():
@@ -134,18 +135,28 @@ def _setup_display():
         renpy.display.interface.hide_mouse()
 
 
-def _post_mouse_button(down):
+def _post_mouse_button(down, button=1):
     global _mouse_button
-    if down == _mouse_button:
-        return
-    _mouse_button = down
+    if button == 1:
+        if down == _mouse_button:
+            return
+        _mouse_button = down
     kind = pygame.MOUSEBUTTONDOWN if down else pygame.MOUSEBUTTONUP
-    pygame.event.post(pygame.event.Event(kind, pos=pygame.mouse.get_pos(), button=1))
+    pygame.event.post(pygame.event.Event(kind, pos=pygame.mouse.get_pos(), button=button))
+
+
+def _post_mouse_wheel(delta_y):
+    if delta_y == 0:
+        return
+    btn = 4 if delta_y > 0 else 5
+    pos = pygame.mouse.get_pos()
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=btn))
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=btn))
 
 
 def step():
-    """Read the controllers once and post the resulting Ren'Py events.
-    Returns True if there was any controller activity."""
+    """Read the controllers, Joy-Con 2 / USB mouse, and touch gestures once and post
+    the resulting Ren'Py events. Returns True if there was any input activity."""
     global _touch_pointer
     interface = renpy.display.interface
     if interface is None or not interface.started:
@@ -173,7 +184,7 @@ def step():
                 renpy.exports.queue_event("skip", up=(kind == UP))
         elif action == "click":
             if kind != REPEAT:
-                _post_mouse_button(kind == DOWN)
+                _post_mouse_button(kind == DOWN, button=1)
         elif action in NAMED and kind == DOWN:
             if action == "history" and rsl_keyboard.text_field_press("history"):
                 continue
@@ -183,10 +194,48 @@ def step():
         _touch_pointer = False   # Ren'Py may take the warp's MOUSEMOTION with event.get()
     if moved and renpy.display.draw is not None:
         renpy.display.draw.set_mouse_pos(cx * renpy.config.screen_width, cy * renpy.config.screen_height)
-    rsl_focus.focus_first_button(moved)
+
+    mouse_activity = False
+    if hasattr(_rslnx, "mouse_poll"):
+        engaged, mx, my, m_moved, _m_cur, m_down, m_up, m_wheel = _rslnx.mouse_poll()
+        rsl_overlay.note_mouse_engaged(engaged)
+        if m_moved and renpy.display.draw is not None:
+            _touch_pointer = False
+            renpy.display.draw.set_mouse_pos(mx * renpy.config.screen_width, my * renpy.config.screen_height)
+            mouse_activity = True
+        if m_down or m_up:
+            _touch_pointer = False
+            if m_down & 1:
+                _post_mouse_button(True, button=1)
+            if m_up & 1:
+                _post_mouse_button(False, button=1)
+            if m_down & 2:
+                _post_mouse_button(True, button=3)
+            if m_up & 2:
+                _post_mouse_button(False, button=3)
+            if m_down & 4:
+                _post_mouse_button(True, button=2)
+            if m_up & 4:
+                _post_mouse_button(False, button=2)
+            mouse_activity = True
+        if m_wheel:
+            _post_mouse_wheel(m_wheel)
+            mouse_activity = True
+
+    gesture_activity = False
+    if hasattr(_rslnx, "touch_gesture"):
+        g_fingers = _rslnx.touch_gesture()
+        if g_fingers == 2:
+            renpy.display.controller.post_event("start", "press", False)
+            gesture_activity = True
+        elif g_fingers >= 3:
+            renpy.display.controller.post_event("y", "press", False)
+            gesture_activity = True
+
+    rsl_focus.focus_first_button(moved or mouse_activity)
     if rsl_keyboard.pending:
         rsl_keyboard.open_keyboard()
-    return bool(events) or bool(moved)
+    return bool(events) or bool(moved) or mouse_activity or gesture_activity
 
 
 # The last mouse event came from the touchscreen (SDL marks those touch=True): no
@@ -226,7 +275,6 @@ def poll():
 # Ren'Py blocks in wait() when idle. Read the controllers every 16 ms while
 # they are in use, every 33 ms after 2 s without input (less wake-ups, less
 # heat; at most ~33 ms extra latency on the first press).
-ACTIVE_MS = 8 if os.environ.get("RSL_SWITCH2_120HZ") == "1" else 16
 IDLE_MS, IDLE_AFTER = 33, 2.0
 _last_activity = 0.0
 
@@ -240,8 +288,9 @@ def wait():
         ev = _orig_poll()
         if ev.type != pygame.NOEVENT:
             return _note_pointer(ev)
+        active_ms = 8 if rsl_compat.get_target_hz() >= 120 else 16
         # _rslnx.wait_event releases the GIL while SDL waits.
-        _rslnx.wait_event(ACTIVE_MS if now - _last_activity < IDLE_AFTER else IDLE_MS)
+        _rslnx.wait_event(active_ms if now - _last_activity < IDLE_AFTER else IDLE_MS)
 
 
 def install():

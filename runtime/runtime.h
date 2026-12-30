@@ -24,6 +24,7 @@ PyObject *PyInit__rslnx(void);
 void init_rslnx(void);
 #endif
 void load_controls(const char *game_id);
+void unload_controls(void);
 void on_applet(AppletHookType hook, void *param);   /* resets the controller state */
 
 /* pyrun.c */

@@ -255,6 +255,7 @@ static int run_game(struct job *job, const char *game, const char *savedir_arg, 
         pthread_join(th, NULL);
     }
     rsl_log("Ren'Py finished with status %d", job->rc);
+    unload_controls();
     tsExit();
     psmExit();
     wait_threads(500);

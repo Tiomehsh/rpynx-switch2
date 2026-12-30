@@ -205,6 +205,32 @@ def install_archive_listdir():
         return
     import renpy.loader
 
+    cache_sig = [None]
+    dir_map = {}
+
+    def _rebuild_dir_map():
+        archives = renpy.loader.archives
+        sig = (len(archives), tuple((id(idx), len(idx)) for _fn, idx in archives))
+        if cache_sig[0] == sig:
+            return dir_map
+        dir_map.clear()
+        for _fn, index in archives:
+            for member in index:
+                if not member or "/" not in member:
+                    continue
+                parts = member.split("/")
+                for depth in range(1, len(parts)):
+                    parent = "/".join(parts[:depth])
+                    child = parts[depth]
+                    if child:
+                        bucket = dir_map.get(parent)
+                        if bucket is None:
+                            bucket = set()
+                            dir_map[parent] = bucket
+                        bucket.add(child)
+        cache_sig[0] = sig
+        return dir_map
+
     def listdir(path):
         entries = _real_listdir(path)
         gamedir = getattr(renpy.config, "gamedir", None)
@@ -216,15 +242,11 @@ def install_archive_listdir():
             return entries
         if rel in (".", "..") or rel.startswith(".."):
             return entries
-        prefix = rel + "/"
+        extra = _rebuild_dir_map().get(rel)
+        if not extra:
+            return entries
         names = set(entries)
-        for _fn, index in renpy.loader.archives:
-            for member in index:
-                if member.startswith(prefix):
-                    rest = member[len(prefix):]
-                    if not rest:
-                        continue
-                    names.add(rest.split("/", 1)[0])
+        names.update(extra)
         if len(names) != len(entries):
             entries = sorted(names)
         return entries
@@ -407,23 +429,140 @@ class _RefreshInfoProxy(object):
         return repr(self._info)
 
 
+_target_hz = 120 if os.environ.get("RSL_SWITCH2_120HZ") == "1" else 60
+
+
+def get_target_hz():
+    return _target_hz
+
+
+def set_target_hz(hz):
+    global _target_hz
+    hz = 120 if int(hz) >= 120 else 60
+    _target_hz = hz
+    os.environ["RSL_SWITCH2_120HZ"] = "1" if hz >= 120 else "0"
+    try:
+        import _rslnx
+        if hasattr(_rslnx, "set_refresh_rate"):
+            _rslnx.set_refresh_rate(hz)
+    except Exception as e:
+        _log("rsl: set_refresh_rate failed: %r" % e)
+    draw = getattr(renpy.display, "draw", None)
+    if draw is not None and hasattr(draw, "select_framerate"):
+        try:
+            draw.select_framerate()
+        except Exception:
+            pass
+    return _target_hz
+
+
 def install_high_refresh():
-    """On Switch 2 (RSL_SWITCH2_120HZ=1), report 120 Hz from renpy.display.get_info()
-    so GL2Draw.select_framerate() paces at 120 Hz + VRR instead of capping at 60 Hz."""
-    if os.environ.get("RSL_SWITCH2_120HZ") != "1":
-        return
+    """On Switch 2, report _target_hz (default 120 Hz, live-switchable to 60 Hz)
+    from renpy.display.get_info() so GL2Draw.select_framerate() paces accurately."""
     orig = getattr(renpy.display, "get_info", None)
     if orig is None or getattr(orig, "_rsl_120hz", False):
         return
 
-    def get_info_120hz():
+    def get_info_hz():
         info = orig()
-        if info is None or getattr(info, "refresh_rate", 0) >= 120:
+        if info is None:
             return info
-        return _RefreshInfoProxy(info, 120)
+        return _RefreshInfoProxy(info, _target_hz)
 
-    get_info_120hz._rsl_120hz = True
-    renpy.display.get_info = get_info_120hz
+    get_info_hz._rsl_120hz = True
+    renpy.display.get_info = get_info_hz
+
+
+def install_switch2_perf():
+    """Tune Ren'Py's image cache and statement prediction for Switch 2's large RAM
+    (~6-8 GiB) so heavy 1080p games like Eternum avoid repeated SD reads.
+    Must re-run renpy.display.im.cache.init() because renpy/main.py already
+    computed cache_limit before Interface.start() -> controller.init()."""
+    try:
+        import _rslnx
+        _used, total = _rslnx.memory()
+    except Exception:
+        total = 0
+    total_mib = total >> 20
+    cfg = renpy.config
+    if total_mib >= 4096:
+        cur_mb = getattr(cfg, "image_cache_size_mb", 300) or 300
+        if cur_mb < 1200:
+            cfg.image_cache_size_mb = 1200
+            cfg.image_cache_size = None
+        if getattr(cfg, "predict_statements", 32) < 48:
+            cfg.predict_statements = 48
+        cfg.predict_screens = True
+
+    active_limit_mb = -1
+    try:
+        im_cache = renpy.display.im.cache
+        im_cache.init()
+        active_limit_mb = int((im_cache.cache_limit * 4) >> 20)
+    except Exception as e:
+        _log("rsl: im.cache.init() failed: %r" % e)
+
+    gl_ps = "?"
+    try:
+        prefs = getattr(renpy.game, "preferences", None)
+        if prefs is not None and hasattr(prefs, "gl_powersave"):
+            if prefs.gl_powersave == "auto":
+                prefs.gl_powersave = True
+            gl_ps = prefs.gl_powersave
+    except Exception:
+        pass
+
+    _log(
+        "rsl: Switch 2 perf tuned: mem=%d MiB, image_cache=%s MB (active limit=%d MB), predict=%s, gl_powersave=%s"
+        % (
+            total_mib,
+            getattr(cfg, "image_cache_size_mb", "?"),
+            active_limit_mb,
+            getattr(cfg, "predict_statements", "?"),
+            gl_ps,
+        )
+    )
+
+
+def get_perf_stats():
+    """Return live runtime performance numbers for the in-game overlay."""
+    import time
+
+    cache_used_mb = 0
+    cache_limit_mb = getattr(renpy.config, "image_cache_size_mb", 300) or 300
+    cache_count = 0
+    try:
+        im_cache = renpy.display.im.cache
+        cache_used_mb = int((im_cache.get_total_size() * 4) >> 20)
+        if getattr(im_cache, "cache_limit", 0) > 0:
+            cache_limit_mb = int((im_cache.cache_limit * 4) >> 20)
+        cache_count = len(im_cache.cache)
+    except Exception:
+        pass
+
+    fps = None
+    idle = False
+    try:
+        iface = renpy.display.interface
+        ft = getattr(iface, "frame_times", None) if iface is not None else None
+        if ft:
+            now = time.time()
+            if now - ft[-1] > 0.6:
+                idle = True
+            elif len(ft) >= 2:
+                span = ft[-1] - ft[0]
+                if span > 0.001:
+                    fps = (len(ft) - 1) / span
+    except Exception:
+        pass
+
+    return {
+        "cache_used_mb": cache_used_mb,
+        "cache_limit_mb": cache_limit_mb,
+        "cache_count": cache_count,
+        "fps": fps,
+        "idle": idle,
+    }
 
 
 class _NativeWindowProxy(object):
@@ -498,13 +637,13 @@ def install_display():
     """Runs from rsl_bridge's display setup, once the game's config exists."""
     install_native_window()
     install_high_refresh()
-    if os.environ.get("RSL_SWITCH2_120HZ") == "1":
-        draw = getattr(renpy.display, "draw", None)
-        if draw is not None and hasattr(draw, "select_framerate"):
-            try:
-                draw.select_framerate()
-            except Exception:
-                pass
+    install_switch2_perf()
+    draw = getattr(renpy.display, "draw", None)
+    if draw is not None and hasattr(draw, "select_framerate"):
+        try:
+            draw.select_framerate()
+        except Exception:
+            pass
     _install_open_notice()
     if _close_dying_streams not in renpy.config.python_exit_callbacks:
         renpy.config.python_exit_callbacks.append(_close_dying_streams)

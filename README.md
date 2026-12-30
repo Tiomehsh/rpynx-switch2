@@ -29,8 +29,11 @@
 ## 核心特性
 
 - **原生 Switch 2 GPU 加速**：链接 `libounce` 与 `ouncevk`（Mesa Zink + NVK Vulkan 1.4 / OpenGL ES 3.2）。
-- **原生 1080p 简体中文启动器**：1920×1080 点对点 LVGL 界面，内置简体中文界面与系统共享字库回退。
-- **120 Hz + VRR 运行时**：通过 `nwindowSetFrameRates` 请求 120 Hz 可变刷新率，配套 120 Hz 帧节拍与 8 ms 手柄轮询。
+- **Switch 2 大内存深度调优**：充分利用 Switch 2 满内存（~6.8 GiB），自动将底层图片缓存上限扩容至 **1200 MB** 并刷新 `im.cache`，预加载语句提升至 **48 步**，配合 O(1) 归档目录索引缓存与默认静默按键日志，减少大型 1080p 作品（10 GB+）频繁读写 SD 卡。
+- **原生 1080p 简体中文启动器**：1920×1080 点对点 LVGL OLED 暗黑界面，内置简体中文界面与系统共享字库回退，并移除 Switch 2 上不可用的桌面快捷方式入口。
+- **120 Hz + VRR 运行时与实时切换**：默认通过 `nwindowSetFrameRates` 请求 120 Hz VRR（配套 8 ms 轮询），支持在游戏内 **L3 快捷菜单**中一键切换 **120 Hz VRR ↔ 60 Hz 省电**。
+- **OLED 风格 L3 快捷菜单与右上角性能浮窗**：游戏中按下左摇杆（**L3**）呼出与启动器风格统一、自动同步强调色的中文快捷菜单（快速存档/读档、隐藏界面、对话历史、自动阅读、刷新率/指针速度切换、安全退出返回启动器）；可一键开启 **右上角迷你性能浮窗**，实时显示 **FPS / 静帧省电、图片缓存占用（已用/1200M）、SoC 温度与电量**。
+- **Joy-Con 2 桌面鼠标 & 多指触屏手势**：原生接入 Switch 2 Joy-Con 2 桌面鼠标（`PadPointer` / `nmouse`）及 USB/蓝牙鼠标（鼠标激活时自动抑制同侧肩键防误触）；触屏支持 **双指轻点打开菜单**、**三指轻点隐藏界面**。
 - **原生满屏与全语言输入法**：启动即锁定原生 1080p 全屏输出；游戏内文本输入框支持系统全语言键盘（含简体中文拼音与词库联想）。
 - **干净返回启动器**：退出游戏时完整释放 OpenGL/EGL 上下文与 GPU 线程，无残留报错返回游戏库。
 - **Switch 2 导入工具**：支持从文件夹、`.zip`、`.7z`、`.rar` 提取游戏资源并通过 SD 卡或 Wi-Fi（FTP）推送，按 Switch 2 1080p / 60 fps 规格评估媒体并自动生成 2:3 高清封面。
@@ -41,7 +44,7 @@
 
 | 文件 | SD 卡路径 / 说明 |
 |---|---|
-| [rpynx-switch2-v1.0.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.0.0-sd.zip) | 推荐：直接解压到 Switch 2 SD 卡根目录即可使用 |
+| [rpynx-switch2-v1.1.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.0-sd.zip) | 推荐：直接解压到 Switch 2 SD 卡根目录即可使用 |
 | [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | 图形化启动器 → `/switch/renpy-loader/renpy-loader.nro` |
 | [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 运行时 → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
 | [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | 发布文件 SHA-256 校验和 |
@@ -97,11 +100,12 @@ python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
 | 按键 | 功能 | 按键 | 功能 |
 |---|---|---|---|
 | **A** | 确认 / 下一句 | **L / R** | 回看 / 前进 |
-| **B** | 返回 / 取消 | **ZR（按住）** | 快进 |
+| **B** | 返回 / 取消 | **ZL / ZR** | 切换自动阅读 / 按住快进 |
 | **X** | 隐藏对话框 | **+** | 打开游戏菜单（存档 / 设置 / 退出） |
-| **Y** | 对话历史 | **+ 与 − 长按 3 秒** | 恢复默认键位 |
+| **Y** | 对话历史 | **L3（按下左摇杆）** | 打开 OLED 快捷菜单（速存/读、刷新率、性能浮窗、安全退出） |
+| **双指 / 三指轻点** | 打开菜单 / 隐藏界面 | **+ 与 − 长按 3 秒** | 恢复默认键位 |
 
-所有按键均可在启动器内按 **+** → **手柄设置** 自定义映射；支持触屏直接点击与右摇杆虚拟光标。
+所有按键均可在启动器内按 **+** → **手柄设置** 自定义映射；支持触屏直接点击、多指手势、右摇杆虚拟光标以及 **Joy-Con 2 桌面鼠标**（放到桌面即自动切换为指针模式）与 USB/蓝牙鼠标。
 
 ## 使用 Docker 从源码构建
 

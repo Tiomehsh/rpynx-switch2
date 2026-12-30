@@ -29,8 +29,11 @@
 ## Highlights
 
 - **Native Switch 2 GPU acceleration**: Links against `libounce` and `ouncevk` (Mesa Zink + NVK Vulkan 1.4 / OpenGL ES 3.2).
-- **Native 1080p launcher**: 1920×1080 dot-for-dot LVGL interface with Simplified Chinese localization and system shared-font fallback.
-- **120 Hz + VRR runtime**: Requests 120 Hz variable refresh rate via `nwindowSetFrameRates` with 120 Hz Ren'Py frame pacing and 8 ms controller polling.
+- **Switch 2 memory & I/O tuning**: Automatically scales the active Ren'Py image cache limit to **1200 MB** (`im.cache.init()`), raises statement prediction to **48**, indexes archive directories in O(1), and suppresses per-keypress SD logging by default (`RSL_LOG_INPUT=1` to re-enable) so multi-GB 1080p titles stay responsive.
+- **Native 1080p launcher**: 1920×1080 dot-for-dot OLED dark LVGL interface with Simplified Chinese localization, system shared-font fallback, and Switch 1 HOME-forwarder prompts removed.
+- **120 Hz + VRR runtime with live toggle**: Requests 120 Hz variable refresh rate via `nwindowSetFrameRates` with 8 ms controller polling, and lets you switch **120 Hz VRR ↔ 60 Hz power-save** live from the in-game overlay.
+- **OLED L3 quick overlay & top-right performance HUD**: Press **L3 (Left Stick click)** in-game for a launcher-styled quick menu synced to your chosen accent colour (Quick Save/Load, Hide UI, History, Auto-Forward, Refresh Rate & Pointer Speed toggles, clean Quit to Launcher), plus an optional non-intrusive **top-right performance HUD** showing live **FPS / static-frame status, image cache usage (`used/1200M`), SoC temp, and battery**.
+- **Joy-Con 2 desktop mouse & multi-touch gestures**: Native Switch 2 Joy-Con 2 mouse (`PadPointer` / `nmouse`) and USB/BT mouse support with same-side shoulder suppression while mouse-engaged; touchscreen **2-finger tap** opens the game menu and **3-finger tap** toggles Hide UI.
 - **Native fullscreen & multilingual keyboard**: Starts directly at native 1080p fullscreen and opens the full-language system software keyboard (including CJK / Pinyin IME with dictionary support).
 - **Clean return to launcher**: Tears down the active GL/EGL context and shuts down `ouncevk` cleanly on exit with zero stray threads.
 - **Switch 2 importer**: Imports games from folders, `.zip`, `.7z`, or `.rar` to an SD card or over Wi-Fi (FTP), tuned for Switch 2 1080p / 60 fps targets with 2:3 cover generation.
@@ -41,7 +44,7 @@ Download prebuilt Switch 2 binaries from the [latest release](https://github.com
 
 | File | SD Card Path / Description |
 |---|---|
-| [rpynx-switch2-v1.0.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.0.0-sd.zip) | Recommended: extract directly to the root of your Switch 2 SD card |
+| [rpynx-switch2-v1.1.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.0-sd.zip) | Recommended: extract directly to the root of your Switch 2 SD card |
 | [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | Graphical library launcher → `/switch/renpy-loader/renpy-loader.nro` |
 | [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 runtime → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
 | [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | SHA-256 checksums |
@@ -97,11 +100,12 @@ python3 importer/rsl_import.py /path/to/MyGame.zip --out ftp://<Switch_IP>:5000
 | Button | Action | Button | Action |
 |---|---|---|---|
 | **A** | Confirm / Advance | **L / R** | Rollback / Roll forward |
-| **B** | Back / Cancel | **ZR (hold)** | Skip |
+| **B** | Back / Cancel | **ZL / ZR** | Auto-forward / Hold to skip |
 | **X** | Hide dialogue UI | **+** | Game menu (Save / Settings / Quit) |
-| **Y** | Dialogue history | **Hold + and − (3 s)** | Reset default bindings |
+| **Y** | Dialogue history | **L3 (Left Stick click)** | OLED quick overlay (Quick Save/Load, Hz toggle, Perf HUD, Quit) |
+| **2-finger / 3-finger tap** | Game menu / Hide UI | **Hold + and − (3 s)** | Reset default bindings |
 
-Every action can be remapped inside the launcher (**+** → **Controller settings**). Touchscreen input and right-stick virtual cursor are supported out of the box.
+Every action can be remapped inside the launcher (**+** → **Controller settings**). Touchscreen input, multi-touch gestures, right-stick virtual cursor, **Joy-Con 2 desktop mouse**, and USB/Bluetooth mice are supported out of the box.
 
 ## Build with Docker
 

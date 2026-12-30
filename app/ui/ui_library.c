@@ -4,10 +4,6 @@
 
 static const hint menu_hints[] = { { RSL_ACT_CONFIRM, -1, "Select" }, { RSL_ACT_BACK, -1, "Close" } };
 
-static const hint shortcut_hints[] = {
-    { RSL_ACT_LEFT, RSL_ACT_RIGHT, "Select" }, { RSL_ACT_CONFIRM, -1, "OK" }, { RSL_ACT_BACK, -1, "Decline" },
-};
-
 static const char *const menu_text[MENU_COUNT][2] = {
     { "Add games over Wi-Fi", "Receive games from the importer" },
     { "Add games over USB", "Receive games from the desktop importer over MTP" },
@@ -195,22 +191,6 @@ static void build_row(lv_obj_t *s, int y, lv_style_t *grow)
     lv_obj_set_width(u.info, W - 2 * MARGIN);
 }
 
-static void build_shortcut_dialog(lv_obj_t *s)
-{
-    lv_obj_t *c = dialog_card(s);
-    u.dialog_title = label(c, f_l, AMBER, rsl_ui_tr("Create Loader HOME Shortcut"));
-    u.dialog_body = para(c, f_m, TEXT,
-        rsl_ui_tr("Create a HOME Menu shortcut for this loader (rpynx)?\n\nLaunching from "
-                  "HOME gives full memory without holding R over another title.\n\nWarning: Installing "
-                  "custom HOME forwarders may carry a ban risk on certain systems or online stock firmware. Use only offline or on emuMMC."));
-    lv_obj_t *row = flex(c, LV_FLEX_FLOW_ROW, S(20));
-    make_room(row);
-    u.dialog_btn[SC_DECLINE] = button(row, rsl_ui_tr("Decline"), S(220));
-    u.dialog_btn[SC_ACCEPT] = button(row, rsl_ui_tr("Create"), S(220));
-    u.dialog_n = SC_COUNT;
-    hints(flex(c, LV_FLEX_FLOW_ROW, S(28)), HINTS(shortcut_hints));
-}
-
 void build_library(lv_obj_t *s)
 {
     char buf[32];
@@ -245,5 +225,4 @@ void build_library(lv_obj_t *s)
         build_grid(s, y);
     }
     build_menu(s);
-    build_shortcut_dialog(s);
 }
