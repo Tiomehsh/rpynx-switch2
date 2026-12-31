@@ -537,7 +537,7 @@ def _overlay_screen(**kwargs):
         ymargin=0,
         background=_rounded_frame(S(8), 1, accent_rgb + (34,), accent_rgb + (96,)),
     )
-    ui.text("Switch 2 • v1.1.0", **tkw_badge)
+    ui.text("Switch 2 • v1.1.1", **tkw_badge)
     if _mouse_engaged_last:
         ui.frame(
             style="empty",

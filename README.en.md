@@ -44,7 +44,7 @@ Download prebuilt Switch 2 binaries from the [latest release](https://github.com
 
 | File | SD Card Path / Description |
 |---|---|
-| [rpynx-switch2-v1.1.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.0-sd.zip) | Recommended: extract directly to the root of your Switch 2 SD card |
+| [rpynx-switch2-v1.1.1-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.1-sd.zip) | Recommended: extract directly to the root of your Switch 2 SD card |
 | [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | Graphical library launcher → `/switch/renpy-loader/renpy-loader.nro` |
 | [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 runtime → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
 | [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | SHA-256 checksums |

@@ -6,7 +6,10 @@ import rsl_keyboard
 
 _auto_focused = None   # the screen set whose first button was already selected
 _last_shown = None     # the screen set of the previous call
-NOT_CONTENT = {"say", "nvl", "notify", "skip_indicator", "quick_menu", "_performance", "_trace_screen"}
+NOT_CONTENT = {
+    "say", "nvl", "notify", "skip_indicator", "quick_menu",
+    "_performance", "_trace_screen", "_rsl_perf_hud",
+}
 
 
 def _screens():
@@ -15,44 +18,79 @@ def _screens():
             if isinstance(e.displayable, renpy.display.screen.ScreenDisplayable)]
 
 
+def _is_modal(sd):
+    m = getattr(sd, "modal", False)
+    return bool(m) and not callable(m)
+
+
 def shown_screens():
     # Names, not tags: every game menu screen (save, load, history, ...) has the tag "menu".
     return tuple(sorted(str(sd.screen_name[0]) for sd in _screens()))
 
 
-def _content_buttons():
-    """ids of the buttons on the screens the player is meant to act on: a choice
-    menu's options, or the screens that are not overlays (config.overlay_screens,
-    such as the quick menu) nor dialogue. None while dialogue is up without a
-    choice: A must advance it."""
-    screens = _screens()
-    names = {sd.screen_name[0] for sd in screens}
-    if "choice" in names:
-        content = [sd for sd in screens if sd.screen_name[0] == "choice"]
-    elif names & {"say", "nvl"}:
-        return None
-    else:
-        skip = NOT_CONTENT | set(renpy.config.overlay_screens)
-        content = [sd for sd in screens if sd.screen_name[0] not in skip and sd.tag not in skip]
+def _buttons_in(screens):
     Button = renpy.display.behavior.Button
     ids = set()
-    for sd in content:
+    for sd in screens:
         sd.visit_all(lambda d: ids.add(id(d)) if isinstance(d, Button) else None)
     return ids
+
+
+def _content_buttons():
+    """ids of the buttons on the screens the player is meant to act on:
+    - a modal popup/overlay (confirm, _rsl_overlay, full-screen modal phone/map)
+    - a choice menu's options
+    - game menus (main menu, save/load, preferences, history)
+    Never auto-focus persistent non-modal HUD corner buttons (such as Eternum's
+    top-left hint/heart icon) during brief cutscenes/transitions/pauses when
+    the `say` screen temporarily disappears."""
+    screens = _screens()
+    names = {sd.screen_name[0] for sd in screens}
+    skip = NOT_CONTENT | set(renpy.config.overlay_screens)
+
+    modals = [sd for sd in screens if _is_modal(sd) and sd.screen_name[0] not in skip and sd.tag not in skip]
+    if modals:
+        return _buttons_in([modals[-1]])
+    if "choice" in names:
+        return _buttons_in([sd for sd in screens if sd.screen_name[0] == "choice"])
+    if names & {"say", "nvl"}:
+        return None
+    if renpy.store._menu or "main_menu" in names:
+        content = [sd for sd in screens if sd.screen_name[0] not in skip and sd.tag not in skip]
+        return _buttons_in(content)
+    return None
+
+
+def _clear_stale_dialogue_focus():
+    """When returning to plain dialogue (say/nvl with no choice, menu, or modal),
+    drop any stray button focus left on persistent corner HUD buttons so pressing
+    A always advances dialogue instead of clicking a HUD icon."""
+    screens = _screens()
+    names = {sd.screen_name[0] for sd in screens}
+    if not (names & {"say", "nvl"}) or "choice" in names or renpy.store._menu:
+        return
+    if any(_is_modal(sd) for sd in screens):
+        return
+    focus = renpy.display.focus
+    cur = focus.get_focused()
+    if not isinstance(cur, renpy.display.behavior.Button):
+        return
+    dialogue_btns = _buttons_in([sd for sd in screens if sd.screen_name[0] in ("say", "nvl")])
+    if id(cur) not in dialogue_btns:
+        focus.change_focus(None)
 
 
 def focus_first_button(moved):
     """When a new set of screens appears and no button is selected, select the
     first button of the screen the player acts on, so the D-pad and A work at
-    once in every game (runs 14-18): New Game, the first choice, the first card.
-    Never a quick menu or other overlay button: Forbidden Fantasy's always-on
-    debug_screen made its quick menu's Back look like content, and A went back
-    instead of advancing (run 18). Not while a text field is active (the first
-    button may be "Use default name") or the virtual cursor is in use."""
+    once in menus, choices, and modal popups. Never lock onto persistent corner
+    HUD buttons during dialogue or transitions."""
     global _auto_focused, _last_shown
     shown = shown_screens()
-    if shown != _last_shown:   # screens changed: a menu opened again is a new menu
+    changed = shown != _last_shown
+    if changed:   # screens changed: a menu opened again is a new menu
         _last_shown, _auto_focused = shown, None
+        _clear_stale_dialogue_focus()
     if moved:
         _auto_focused = shown
     focus = renpy.display.focus

@@ -44,7 +44,7 @@
 
 | 文件 | SD 卡路径 / 说明 |
 |---|---|
-| [rpynx-switch2-v1.1.0-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.0-sd.zip) | 推荐：直接解压到 Switch 2 SD 卡根目录即可使用 |
+| [rpynx-switch2-v1.1.1-sd.zip](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/rpynx-switch2-v1.1.1-sd.zip) | 推荐：直接解压到 Switch 2 SD 卡根目录即可使用 |
 | [renpy-loader.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-loader.nro) | 图形化启动器 → `/switch/renpy-loader/renpy-loader.nro` |
 | [renpy-runtime.nro](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/renpy-runtime.nro) | Python 3.12 + Ren'Py 8.5.3 运行时 → `/switch/renpy-loader/runtimes/renpy-runtime.nro` |
 | [SHA256SUMS.txt](https://github.com/Tiomehsh/rpynx-switch2/releases/latest/download/SHA256SUMS.txt) | 发布文件 SHA-256 校验和 |
