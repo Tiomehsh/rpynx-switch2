@@ -35,12 +35,11 @@ void load_settings(void)
     cJSON *j = text ? cJSON_Parse(text) : NULL;
     free(text);
     const char *layout = cJSON_GetStringValue(cJSON_GetObjectItem(j, "library_layout"));
-    const char *accent = cJSON_GetStringValue(cJSON_GetObjectItem(j, "accent"));
-    cJSON *hue = cJSON_GetObjectItem(j, "accent_hue");
+    const char *theme = cJSON_GetStringValue(cJSON_GetObjectItem(j, "theme"));
     g.layout = layout && !strcmp(layout, "grid") ? LAYOUT_GRID : LAYOUT_ROW;
-    g.accent = accent && accent[0] == '#' ? (uint32_t)strtoul(accent + 1, NULL, 16) & 0xffffff :
-               accent && !strcmp(accent, "blue") ? 0x25d0f2 : DEFAULT_ACCENT;
-    g.accent_hue = cJSON_IsNumber(hue) ? ((int)hue->valuedouble % 360 + 360) % 360 : DEFAULT_HUE;
+    g.theme = ui_theme_from_key(theme);
+    g.accent = ui_theme_accent(g.theme);
+    g.accent_hue = DEFAULT_HUE;
     m.help_seen = cJSON_IsTrue(cJSON_GetObjectItem(j, "help_seen"));
     m.shortcut_prompted = cJSON_IsTrue(cJSON_GetObjectItem(j, "shortcut_prompted"));
     cJSON_Delete(j);
@@ -49,12 +48,16 @@ void load_settings(void)
 void save_settings(void)
 {
     static const char *const layouts[] = { "row", "grid" };
-    char text[320], err[128];
+    const char *theme_key = NULL, *theme_name = NULL;
+    ui_theme_info(g.theme, &theme_key, &theme_name);
+    char text[384], err[128];
     int n = snprintf(text, sizeof text,
                      "{\n  \"library_layout\": \"%s\",\n"
-                     "  \"accent\": \"#%06x\",\n  \"accent_hue\": %d,\n"
+                     "  \"theme\": \"%s\",\n"
+                     "  \"accent\": \"#%06x\",\n"
                      "  \"help_seen\": %s,\n  \"shortcut_prompted\": %s\n}\n",
-                     layouts[g.layout], (unsigned)g.accent, g.accent_hue,
+                     layouts[g.layout], theme_key ? theme_key : "ocean",
+                     (unsigned)g.accent,
                      m.help_seen ? "true" : "false",
                      m.shortcut_prompted ? "true" : "false");
     if (!rsl_write_atomic(LOADER_CFG, text, (size_t)n, err, sizeof err))

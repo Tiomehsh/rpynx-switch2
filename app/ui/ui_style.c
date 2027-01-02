@@ -3,7 +3,7 @@
 #include "ui_internal.h"
 
 /* Kept for the whole run. */
-const lv_font_t *f_s, *f_m, *f_l, *f_xl, *f_hero;
+const lv_font_t *f_s, *f_grid, *f_m, *f_l, *f_xl, *f_hero;
 const lv_font_t *f_icon, *f_icon_big;
 /* Their code points in the shared font "Nintendo Extended", as sphaira uses
  * them; SL and SR have none. icon[] holds the UTF-8 of those the font has. */
@@ -29,9 +29,13 @@ static void motion(void)
     lv_style_transition_dsc_init(&trans, props, lv_anim_path_ease_out, FOCUS_FADE_MS, 0, NULL);
 }
 
-const struct accent_preset presets[ACCENT_PRESETS] = {
-    { "Pink", 0xff5fa8 }, { "Blue", 0x25d0f2 }, { "Violet", 0xa78bfa }, { "Indigo", 0x818cf8 },
-    { "Teal", 0x2dd4bf }, { "Lime", 0xa3e635 }, { "Sky", 0x60a5fa }, { "White", 0xe5e7eb },
+const struct theme_palette themes[THEME_COUNT] = {
+    { "ocean",    "Ocean",         0x111f28, 0x193241, 0x203d50, 0x21465a, 0x335e77, 0xfbfbfb, 0xbed0d6, 0x32ffcf },
+    { "switch2",  "Switch 2 Dark", 0x1c1c1c, 0x28282b, 0x333338, 0x3b3c42, 0x4c4d54, 0xf2f2f5, 0xb8bac2, 0x60a5fa },
+    { "oled",     "OLED Black",    0x000000, 0x121215, 0x1f1f25, 0x24242c, 0x2e2e38, 0xf5f5f7, 0xa6a8b3, 0xff5fa8 },
+    { "midnight", "Midnight",      0x181825, 0x242436, 0x303047, 0x383854, 0x4b4b6b, 0xf5f7ff, 0xbac2de, 0xa78bfa },
+    { "forest",   "Forest",        0x101d1a, 0x182d28, 0x213d36, 0x25473e, 0x356358, 0xf4fbf8, 0xb3cfc6, 0x52d48a },
+    { "graphite", "Graphite",      0x1b1917, 0x282522, 0x35302c, 0x3f3934, 0x534b44, 0xf7f4f0, 0xc7beb4, 0xffb547 },
 };
 
 /* The console's text font reports a line box that is too tight: descenders
@@ -127,11 +131,28 @@ static bool has_glyph(const lv_font_t *f, uint32_t cp)
 /* The shared styles that carry the accent colour. Elsewhere the screen is
  * rebuilt after a change, which recolours the rest; the accent page itself
  * only follows the shared styles, so the colour changes live as it is picked. */
+void set_theme(void)
+{
+    lv_style_set_bg_color(&st_screen, lv_color_hex(BG));
+    lv_style_set_text_color(&st_screen, lv_color_hex(TEXT));
+    lv_style_set_bg_color(&st_card, lv_color_hex(SURFACE));
+    lv_style_set_border_color(&st_card, lv_color_hex(LINE));
+    lv_style_set_bg_color(&st_row, lv_color_hex(SURFACE_HI));
+    lv_style_set_bg_color(&st_button, lv_color_hex(SURFACE_HI));
+    lv_style_set_border_color(&st_button, lv_color_hex(LINE));
+    lv_style_set_bg_color(&st_chip, lv_color_hex(TEXT));
+    lv_style_set_text_color(&st_chip, lv_color_hex(BG));
+    lv_style_set_bg_color(&st_toggle, lv_color_hex(SURFACE_HI));
+    set_accent();
+}
+
 void set_accent(void)
 {
     lv_style_set_outline_color(&st_focusable, lv_color_hex(ACCENT));
     lv_style_set_text_color(&st_title_focus, lv_color_hex(ACCENT));
-    lv_style_set_bg_color(&st_focus_fill, lv_color_mix(lv_color_hex(ACCENT), lv_color_hex(SURFACE), LV_OPA_10));
+    lv_style_set_bg_color(&st_focus_fill, lv_color_mix(lv_color_hex(ACCENT), lv_color_hex(FOCUS_BG), LV_OPA_20));
+    lv_style_set_bg_color(&st_toggle_on, lv_color_hex(ACCENT));
+    lv_style_set_text_color(&st_icon_on, lv_color_hex(ACCENT));
     lv_obj_report_style_change(NULL);
 }
 
@@ -140,6 +161,7 @@ void set_accent(void)
 void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_len)
 {
     f_s = font(ttf, ttf_len, S(18));
+    f_grid = font(ttf, ttf_len, S(20));
     f_m = font(ttf, ttf_len, S(22));
     f_l = font(ttf, ttf_len, S(28));
     f_xl = font(ttf, ttf_len, S(36));
@@ -204,6 +226,8 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_init(&st_button);
     lv_style_set_bg_color(&st_button, lv_color_hex(SURFACE_HI));
     lv_style_set_bg_opa(&st_button, LV_OPA_COVER);
+    lv_style_set_border_color(&st_button, lv_color_hex(LINE));
+    lv_style_set_border_width(&st_button, S(1));
     lv_style_set_radius(&st_button, S(12));
     lv_style_set_pad_ver(&st_button, S(14));
     lv_style_set_text_align(&st_button, LV_TEXT_ALIGN_CENTER);
@@ -236,29 +260,32 @@ void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons
     lv_style_init(&st_icon_on);
     lv_style_set_text_color(&st_icon_on, lv_color_hex(ACCENT));
 
-    set_accent();
+    set_theme();
 }
 
-void ui_accent_preset(int i, uint32_t *rgb, const char **name)
+void ui_theme_info(int i, const char **key, const char **name)
 {
-    *rgb = presets[i].rgb;
-    *name = presets[i].name;
+    if (i < 0 || i >= THEME_COUNT)
+        i = 0;
+    if (key)
+        *key = themes[i].key;
+    if (name)
+        *name = themes[i].name;
 }
 
-/* A bright, saturated colour for a hue, readable on black (HSV, S 62 %, V 100 %). */
-uint32_t ui_hue_color(int hue)
+int ui_theme_from_key(const char *key)
 {
-    int h = (hue % 360 + 360) % 360, s = 158, v = 255;
-    int f = (h % 60) * 255 / 60;
-    int p = v * (255 - s) / 255, q = v * (255 - s * f / 255) / 255, t = v * (255 - s * (255 - f) / 255) / 255;
-    int r, gr, b;
-    switch (h / 60) {
-    case 0: r = v, gr = t, b = p; break;
-    case 1: r = q, gr = v, b = p; break;
-    case 2: r = p, gr = v, b = t; break;
-    case 3: r = p, gr = q, b = v; break;
-    case 4: r = t, gr = p, b = v; break;
-    default: r = v, gr = p, b = q; break;
-    }
-    return (uint32_t)(r << 16 | gr << 8 | b);
+    if (!key)
+        return 0;
+    for (int i = 0; i < THEME_COUNT; i++)
+        if (!strcmp(themes[i].key, key))
+            return i;
+    return 0;
+}
+
+uint32_t ui_theme_accent(int i)
+{
+    if (i < 0 || i >= THEME_COUNT)
+        i = 0;
+    return themes[i].accent;
 }

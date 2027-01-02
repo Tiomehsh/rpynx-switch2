@@ -21,14 +21,6 @@ static int banner(lv_obj_t *s, int y, uint32_t color, const char *text)
     return y + S(14) + lv_font_get_line_height(f_s) + S(22);
 }
 
-static const char *accent_name(void)
-{
-    for (int i = 0; i < ACCENT_PRESETS; i++)
-        if (presets[i].rgb == g.accent)
-            return presets[i].name;
-    return rsl_ui_tr("Custom");
-}
-
 /* A panel that slides in from the right over s: a title, n entries of a name
  * and a line under it (entry dyn's line is dyn_sub), the help at the bottom.
  * g.menu_open shows it, g.menu_sel is the focused entry. */
@@ -81,8 +73,11 @@ void side_menu(lv_obj_t *s, const char *title, const char *const (*text)[2], int
 
 static void build_menu(lv_obj_t *s)
 {
-    char sub[80];
-    snprintf(sub, sizeof sub, "%s, %s", rsl_ui_tr(layout_name[g.layout]), rsl_ui_tr(accent_name()));
+    char sub[120];
+    const char *t_name = NULL;
+    ui_theme_info(g.theme, NULL, &t_name);
+    snprintf(sub, sizeof sub, "%s · %s", rsl_ui_tr(layout_name[g.layout]),
+             rsl_ui_tr(t_name ? t_name : "Ocean"));
     side_menu(s, rsl_ui_tr("Menu"), menu_text, MENU_COUNT, MENU_LAYOUT, sub);
 }
 
@@ -99,7 +94,7 @@ static void build_grid(lv_obj_t *s, int y)
         lv_obj_set_state_trickle(tile, true);
         u.covers[i] = cover(tile, i, COVER_W, COVER_H, thumb[i]);
         focusable(u.covers[i], &st_grow);
-        lv_obj_t *t = label(tile, f_s, DIM, title_of(i));
+        lv_obj_t *t = label(tile, f_grid, TEXT, title_of(i));
         lv_obj_set_width(t, COVER_W);
         lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_add_style(t, &st_title_focus, LV_STATE_FOCUSED);

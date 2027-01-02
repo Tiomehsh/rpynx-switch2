@@ -30,10 +30,12 @@ enum { ROW_DEADZONE = RSL_ACT_COUNT, ROW_SPEED, ROW_ACCEL, ROW_DELAY, ROW_INTERV
 
 enum { MENU_FTP, MENU_MTP, MENU_REMAP, MENU_TEST, MENU_LAYOUT, MENU_HELP, MENU_DIAG, MENU_EXIT, MENU_COUNT };   /* + menu */
 enum { LAYOUT_ROW, LAYOUT_GRID, LAYOUT_COUNT };   /* library layouts, docs/LOADER_UI.md */
-/* Layout page (+ menu): the library layouts, the accent colour presets,
- * then the custom hue row. */
-enum { ACCENT_PRESETS = 8 };
-enum { SET_PRESET = LAYOUT_COUNT, SET_CUSTOM = SET_PRESET + ACCENT_PRESETS, SET_COUNT };
+/* Built-in themes (background + paired accent), saved as "theme" in
+ * config/loader.json and mirrored by runtime/renpy/boot/rsl_overlay.py. */
+enum { THEME_OCEAN, THEME_SWITCH2, THEME_OLED, THEME_MIDNIGHT, THEME_FOREST, THEME_GRAPHITE, THEME_COUNT };
+enum { THEME_COLS = 3 };
+/* Layout page (+ menu): the library layouts, then the 2x3 theme cards. */
+enum { SET_THEME = LAYOUT_COUNT, SET_COUNT = SET_THEME + THEME_COUNT };
 enum { HELP_COUNT = 5 };                                          /* how-to-play cards */
 enum { DETAIL_LAUNCH, DETAIL_CONTROLS, DETAIL_PICTURE, DETAIL_COUNT };   /* detail buttons, right to left */
 enum { DLG_NONE = 0, DLG_APPLET, DLG_DELETE };
@@ -73,6 +75,7 @@ struct game_info {
 typedef struct {
     screen_id screen;
     int layout;                    /* LAYOUT_ROW / LAYOUT_GRID, saved in config/loader.json */
+    int theme;                     /* THEME_*, saved in config/loader.json */
     uint32_t accent;               /* focus colour, 0xRRGGBB, saved there too */
     int accent_hue;                /* the custom row's hue, 0-359 */
     int sel;                       /* focused item on the current screen */

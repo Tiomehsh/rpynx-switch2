@@ -185,6 +185,42 @@ static void folder_name(const char *path, char *out, size_t len)
     snprintf(out, len, "%s", slash ? slash + 1 : tmp);
 }
 
+static void export_one_shared_font(PlSharedFontType type, const char *dst, const char *label)
+{
+    PlFontData fd = { 0 };
+    if (R_FAILED(plGetSharedFontByType(&fd, type)) || !fd.address || fd.size == 0)
+        return;
+    struct stat st;
+    if (stat(dst, &st) == 0 && (size_t)st.st_size == fd.size)
+        return;
+    char tmp[256];
+    snprintf(tmp, sizeof tmp, "%s.tmp", dst);
+    FILE *f = fopen(tmp, "wb");
+    if (!f)
+        return;
+    size_t wrote = fwrite(fd.address, 1, fd.size, f);
+    fclose(f);
+    if (wrote == fd.size) {
+        remove(dst);
+        rename(tmp, dst);
+        rsl_log("font: exported system %s shared font (%u bytes)", label, (unsigned)fd.size);
+    } else {
+        remove(tmp);
+    }
+}
+
+/* Export Switch's Regular (weight 400) Simplified Chinese + Standard system
+ * shared fonts once into ROOT/cache/ so the in-game L3 overlay matches the
+ * crisp typography of Sphaira and the launcher with zero missing glyphs. */
+static void export_shared_zh_font(void)
+{
+    if (R_FAILED(plInitialize(PlServiceType_User)))
+        return;
+    export_one_shared_font(PlSharedFontType_ChineseSimplified, ROOT "/cache/sys_zh.ttf", "CJK");
+    export_one_shared_font(PlSharedFontType_Standard, ROOT "/cache/sys_std.ttf", "Standard");
+    plExit();
+}
+
 static int run_game(struct job *job, const char *game, const char *savedir_arg, const char *ret)
 {
     static char logdir[512], savedir[512], basedir[512], id[128];
@@ -212,6 +248,7 @@ static int run_game(struct job *job, const char *game, const char *savedir_arg, 
     setenv("HOME", ROOT "/home", 1);
     rsl_mkdirs(ROOT "/cache");
     setenv("TMPDIR", ROOT "/cache", 1);
+    export_shared_zh_font();
     /* Ren'Py's developer safety net copies .rpy files to ~/.renpy/backups
      * whenever it compiles one; pointless on a console and 1.3 s per launch. */
     setenv("RENPY_DISABLE_BACKUPS", "I take responsibility for this.", 1);

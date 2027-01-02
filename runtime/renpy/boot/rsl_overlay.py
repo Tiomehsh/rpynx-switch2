@@ -2,10 +2,11 @@
 """In-game Chinese quick overlay (Left Stick click / L3) and optional top-right
 performance HUD.
 
-Styled to match the launcher's OLED dark design language (app/ui/ui_internal.h,
-app/ui/ui_style.c): pure near-black surfaces (#121215 / #1f1f25), 1 px hairline
-borders (#26262d), rounded 9-slice cards/buttons/pills, and the user's chosen
-accent colour read from config/loader.json.
+Styled to match the launcher's Sphaira-inspired deep blue-gray design language
+(app/ui/ui_internal.h, app/ui/ui_style.c): deep ocean-slate panels (#193241),
+crisp hairline borders (#335E77), bright cool secondary text (#BED0D6),
+Switch 2 native weight-400 CJK shared font, and the user's chosen accent
+colour read from config/loader.json.
 """
 from __future__ import print_function
 import json
@@ -26,15 +27,74 @@ _SPEED_PRESETS = (
     ("快", 1.35),
 )
 
-# Launcher palette (app/ui/ui_internal.h)
-_COL_SURFACE = (0x12, 0x12, 0x15)
-_COL_SURFACE_HI = (0x1F, 0x1F, 0x25)
-_COL_LINE = (0x26, 0x26, 0x2D)
-_COL_TEXT = "#f0f0f3"
-_COL_DIM = "#9b9ba4"
+# Built-in paired themes (background + accent) mirrored from app/ui/ui_style.c
+_THEMES = {
+    "ocean": {
+        "surface": (0x19, 0x32, 0x41),
+        "surface_hi": (0x20, 0x3D, 0x50),
+        "focus_bg": (0x21, 0x46, 0x5A),
+        "line": (0x33, 0x5E, 0x77),
+        "text": "#fbfbfb",
+        "dim": "#bed0d6",
+        "accent": (0x32, 0xFF, 0xCF),
+    },
+    "switch2": {
+        "surface": (0x28, 0x28, 0x2B),
+        "surface_hi": (0x33, 0x33, 0x38),
+        "focus_bg": (0x3B, 0x3C, 0x42),
+        "line": (0x4C, 0x4D, 0x54),
+        "text": "#f2f2f5",
+        "dim": "#b8bac2",
+        "accent": (0x60, 0xA5, 0xFA),
+    },
+    "oled": {
+        "surface": (0x12, 0x12, 0x15),
+        "surface_hi": (0x1F, 0x1F, 0x25),
+        "focus_bg": (0x24, 0x24, 0x2C),
+        "line": (0x2E, 0x2E, 0x38),
+        "text": "#f5f5f7",
+        "dim": "#a6a8b3",
+        "accent": (0xFF, 0x5F, 0xA8),
+    },
+    "midnight": {
+        "surface": (0x24, 0x24, 0x36),
+        "surface_hi": (0x30, 0x30, 0x47),
+        "focus_bg": (0x38, 0x38, 0x54),
+        "line": (0x4B, 0x4B, 0x6B),
+        "text": "#f5f7ff",
+        "dim": "#bac2de",
+        "accent": (0xA7, 0x8B, 0xFA),
+    },
+    "forest": {
+        "surface": (0x18, 0x2D, 0x28),
+        "surface_hi": (0x21, 0x3D, 0x36),
+        "focus_bg": (0x25, 0x47, 0x3E),
+        "line": (0x35, 0x63, 0x58),
+        "text": "#f4fbf8",
+        "dim": "#b3cfc6",
+        "accent": (0x52, 0xD4, 0x8A),
+    },
+    "graphite": {
+        "surface": (0x28, 0x25, 0x22),
+        "surface_hi": (0x35, 0x30, 0x2C),
+        "focus_bg": (0x3F, 0x39, 0x34),
+        "line": (0x53, 0x4B, 0x44),
+        "text": "#f7f4f0",
+        "dim": "#c7beb4",
+        "accent": (0xFF, 0xB5, 0x47),
+    },
+}
 _COL_RED = (0xFF, 0x4B, 0x2B)
 _COL_GREEN = (0x52, 0xD4, 0x8A)
-_DEFAULT_ACCENT = (0xFF, 0x5F, 0xA8)  # launcher DEFAULT_ACCENT
+
+_SYS_CJK_FONT_CANDIDATES = (
+    "sdmc:/switch/renpy-loader/cache/sys_zh.ttf",
+    "/switch/renpy-loader/cache/sys_zh.ttf",
+)
+_SYS_STD_FONT_CANDIDATES = (
+    "sdmc:/switch/renpy-loader/cache/sys_std.ttf",
+    "/switch/renpy-loader/cache/sys_std.ttf",
+)
 
 _LOADER_CFG_CANDIDATES = (
     "sdmc:/switch/renpy-loader/config/loader.json",
@@ -44,6 +104,7 @@ _LOADER_CFG_CANDIDATES = (
 _mouse_engaged_last = False
 _hud_enabled = False
 _frame_cache = {}
+_overlay_font_cache = None
 
 
 def note_mouse_engaged(engaged):
@@ -51,12 +112,43 @@ def note_mouse_engaged(engaged):
     _mouse_engaged_last = bool(engaged)
 
 
-def _cjk_font():
-    base = os.path.dirname(os.path.abspath(__file__))
-    cand = os.path.join(base, "sdk-fonts", "SourceHanSansLite.ttf")
-    if os.path.isfile(cand):
-        return cand
+def _first_existing(paths):
+    for p in paths:
+        if os.path.isfile(p):
+            return p
     return None
+
+
+def _cjk_font():
+    """Return a FontGroup pairing Switch 2's native Regular (400) Simplified
+    Chinese font with its Standard Latin/symbol font so every glyph (CJK,
+    ASCII, digits, °, %, |) renders crisply without missing-glyph boxes."""
+    global _overlay_font_cache
+    if _overlay_font_cache is not None:
+        return _overlay_font_cache
+
+    sys_zh = _first_existing(_SYS_CJK_FONT_CANDIDATES)
+    sys_std = _first_existing(_SYS_STD_FONT_CANDIDATES)
+    base = os.path.dirname(os.path.abspath(__file__))
+    sdk_zh = os.path.join(base, "sdk-fonts", "SourceHanSansLite.ttf")
+    if not os.path.isfile(sdk_zh):
+        sdk_zh = None
+
+    fg_cls = getattr(renpy.store, "FontGroup", None)
+    if sys_zh and fg_cls is not None:
+        latin = sys_std or sdk_zh or sys_zh
+        try:
+            fg = fg_cls()
+            fg.add(sys_zh, 0x3000, 0x9FFF)
+            fg.add(sys_zh, 0xFF00, 0xFFEF)
+            fg.add(latin, None, None)
+            _overlay_font_cache = fg
+            return fg
+        except Exception:
+            pass
+
+    _overlay_font_cache = sys_zh or sdk_zh
+    return _overlay_font_cache
 
 
 def _parse_hex_rgb(val):
@@ -74,17 +166,18 @@ def _parse_hex_rgb(val):
     return None
 
 
-def _load_accent_rgb():
+def _load_visual_cfg():
     for path in _LOADER_CFG_CANDIDATES:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            rgb = _parse_hex_rgb(data.get("accent"))
-            if rgb is not None:
-                return rgb
+            key = str(data.get("theme", "ocean") or "ocean").strip().lower()
+            theme = _THEMES.get(key, _THEMES["ocean"])
+            return theme, theme["accent"]
         except Exception:
             continue
-    return _DEFAULT_ACCENT
+    t = _THEMES["ocean"]
+    return t, t["accent"]
 
 
 def _mix(c1, c2, ratio):
@@ -301,6 +394,7 @@ def _hide_ui():
 
 def _show_history():
     if renpy.exports.has_screen("history"):
+        rsl_compat.trim_history()
         renpy.exports.run(renpy.store.ShowMenu("history"))
     else:
         renpy.exports.notify("此游戏没有对话历史页面")
@@ -334,7 +428,7 @@ def _render_perf_hud(st, at):
     store = renpy.store
     S = _scale_fn()
     font = _cjk_font()
-    accent_rgb = _load_accent_rgb()
+    theme, accent_rgb = _load_visual_cfg()
     accent_hex = _rgb_hex(accent_rgb)
 
     perf = rsl_compat.get_perf_stats()
@@ -350,30 +444,30 @@ def _render_perf_hud(st, at):
         temp_str, bat_str = "--", None
 
     def _txt(s, col, bold=False):
-        kw = dict(style="default", substitute=False, color=col, size=S(13), bold=bold, outlines=[], yalign=0.5)
+        kw = dict(style="default", substitute=False, color=col, size=S(16), bold=bold, outlines=[], yalign=0.5)
         if font:
             kw["font"] = font
         return store.Text(s, **kw)
 
-    sep = _txt("•", _COL_DIM)
+    sep = _txt("|", theme["dim"])
     items = [
         _txt(fps_str, accent_hex, bold=True),
         sep,
-        _txt(cache_str, _rgb_hex(_COL_GREEN) if perf["cache_limit_mb"] >= 1000 else _COL_TEXT),
+        _txt(cache_str, _rgb_hex(_COL_GREEN) if perf["cache_limit_mb"] >= 1000 else theme["text"]),
         sep,
-        _txt(temp_str, _COL_TEXT),
+        _txt(temp_str, theme["text"]),
     ]
     if bat_str is not None:
         items.append(sep)
-        items.append(_txt(bat_str, _COL_DIM))
+        items.append(_txt(bat_str, theme["dim"]))
 
-    hud_bg = _rounded_frame(S(8), 1, _COL_SURFACE + (210,), _COL_LINE + (235,))
-    bar = store.HBox(*items, spacing=S(7))
+    hud_bg = _rounded_frame(S(8), 1, theme["surface"] + (242,), theme["line"] + (245,))
+    bar = store.HBox(*items, spacing=S(9))
     win = store.Window(
         bar,
         style="empty",
         background=hud_bg,
-        padding=(S(12), S(6)),
+        padding=(S(14), S(7)),
         xmargin=0,
         ymargin=0,
         xalign=1.0,
@@ -388,16 +482,18 @@ def _hud_screen(**kwargs):
     renpy.ui.add(renpy.store.DynamicDisplayable(_render_perf_hud))
 
 
-def _pill(ui, label, value, font, S, tint_rgb, value_color=_COL_TEXT):
+def _pill(ui, label, value, font, S, theme, tint_rgb, value_color=None):
+    if value_color is None:
+        value_color = theme["text"]
     bg = _rounded_frame(
         S(8), 1,
-        (tint_rgb[0], tint_rgb[1], tint_rgb[2], 36),
-        (tint_rgb[0], tint_rgb[1], tint_rgb[2], 82),
+        (tint_rgb[0], tint_rgb[1], tint_rgb[2], 42),
+        (tint_rgb[0], tint_rgb[1], tint_rgb[2], 110),
     )
-    ui.frame(style="empty", background=bg, padding=(S(10), S(4)), xmargin=0, ymargin=0)
+    ui.frame(style="empty", background=bg, padding=(S(9), S(5)), xmargin=0, ymargin=0)
     ui.hbox(spacing=S(5))
-    lkw = dict(style="default", substitute=False, color=_COL_DIM, size=S(13), outlines=[], yalign=0.5)
-    vkw = dict(style="default", substitute=False, color=value_color, size=S(13), bold=True, outlines=[], yalign=0.5)
+    lkw = dict(style="default", substitute=False, color=theme["dim"], size=S(15), outlines=[], yalign=0.5)
+    vkw = dict(style="default", substitute=False, color=value_color, size=S(15), bold=True, outlines=[], yalign=0.5)
     if font:
         lkw["font"] = font
         vkw["font"] = font
@@ -406,26 +502,29 @@ def _pill(ui, label, value, font, S, tint_rgb, value_color=_COL_TEXT):
     ui.close()
 
 
-def _btn(ui, text, action, font, S, accent_rgb, xmin, kind="normal"):
-    rad = S(9)
+def _btn(ui, text, action, font, S, theme, accent_rgb, xmin, kind="normal"):
+    rad = S(10)
+    surf_hi = theme["surface_hi"]
+    focus_bg = theme["focus_bg"]
+    line = theme["line"]
     if kind == "accent":
-        idle_fill = _mix(accent_rgb, _COL_SURFACE_HI, 0.22) + (255,)
-        idle_bord = _mix(accent_rgb, _COL_LINE, 0.55) + (255,)
-        hov_fill = _mix(accent_rgb, _COL_SURFACE, 0.34) + (255,)
+        idle_fill = _mix(accent_rgb, focus_bg, 0.16) + (255,)
+        idle_bord = _mix(accent_rgb, line, 0.70) + (255,)
+        hov_fill = _mix(accent_rgb, focus_bg, 0.28) + (255,)
         hov_bord = accent_rgb + (255,)
-        txt_col = "#ffffff"
+        txt_col = theme["text"]
     elif kind == "danger":
-        idle_fill = _COL_SURFACE_HI + (255,)
-        idle_bord = _COL_LINE + (255,)
-        hov_fill = _mix(_COL_RED, _COL_SURFACE, 0.24) + (255,)
+        idle_fill = surf_hi + (255,)
+        idle_bord = line + (255,)
+        hov_fill = _mix(_COL_RED, focus_bg, 0.28) + (255,)
         hov_bord = _COL_RED + (255,)
-        txt_col = "#ff9a88"
+        txt_col = "#ffb0a0"
     else:
-        idle_fill = _COL_SURFACE_HI + (255,)
-        idle_bord = _COL_LINE + (255,)
-        hov_fill = _mix(accent_rgb, _COL_SURFACE, 0.14) + (255,)
+        idle_fill = surf_hi + (255,)
+        idle_bord = line + (255,)
+        hov_fill = focus_bg + (255,)
         hov_bord = accent_rgb + (255,)
-        txt_col = _COL_TEXT
+        txt_col = theme["text"]
 
     idle_bg = _rounded_frame(rad, 1, idle_fill, idle_bord)
     hover_bg = _rounded_frame(rad, max(2, S(2)), hov_fill, hov_bord)
@@ -435,7 +534,7 @@ def _btn(ui, text, action, font, S, accent_rgb, xmin, kind="normal"):
         action=action,
         xminimum=xmin,
         xmaximum=xmin,
-        padding=(S(10), S(10)),
+        padding=(S(12), S(12)),
         xmargin=0,
         ymargin=0,
         background=idle_bg,
@@ -447,7 +546,7 @@ def _btn(ui, text, action, font, S, accent_rgb, xmin, kind="normal"):
         substitute=False,
         color=txt_col,
         hover_color="#ffffff",
-        size=S(16),
+        size=S(17),
         outlines=[],
         xalign=0.5,
         yalign=0.5,
@@ -461,57 +560,49 @@ def _overlay_screen(**kwargs):
     ui, store = renpy.ui, renpy.store
     S = _scale_fn()
     font = _cjk_font()
-    accent_rgb = _load_accent_rgb()
+    theme, accent_rgb = _load_visual_cfg()
     accent_hex = _rgb_hex(accent_rgb)
+    line_hex = _rgb_hex(theme["line"])
     hide = store.Hide(SCREEN_NAME)
 
     try:
-        used, total = _rslnx.memory()
-        mem_str = "%d/%dM" % (used >> 20, total >> 20)
-    except Exception:
-        mem_str = "--"
-    try:
         soc, _pcb, bat = _rslnx.telemetry()
-        hw_str = "%s • %s" % (
-            "%.1f°C" % soc if soc > 0 else "--",
-            "%d%%" % bat if bat >= 0 else "--",
-        )
+        temp_str = "%.0f°C" % soc if soc > 0 else None
+        bat_str = "%d%%" % bat if bat >= 0 else None
     except Exception:
-        hw_str = "--"
+        temp_str, bat_str = None, None
 
-    perf = rsl_compat.get_perf_stats()
-    cache_str = "%d/%dM (%d张)" % (
-        perf["cache_used_mb"],
-        perf["cache_limit_mb"],
-        perf["cache_count"],
-    )
     hz = rsl_compat.get_target_hz()
     hz_short = "120Hz" if hz >= 120 else "60Hz"
-    fps_str = _format_fps(perf, hz, for_hud=False)
     spd_short = _speed_short(_rslnx.cursor_speed())
 
-    card_w = S(840)
-    pad_x = S(24)
-    pad_y = S(20)
-    col_gap = S(12)
+    meta_parts = [hz_short]
+    if temp_str:
+        meta_parts.append(temp_str)
+    if bat_str:
+        meta_parts.append(bat_str)
+    if _mouse_engaged_last:
+        meta_parts.append("鼠标已启用")
+    meta_str = "  |  ".join(meta_parts)
+
+    card_w = S(760)
+    pad_x = S(28)
+    pad_y = S(24)
+    col_gap = S(14)
     inner_w = card_w - pad_x * 2
     col3_w = (inner_w - col_gap * 2) // 3
     col2_w = (inner_w - col_gap) // 2
 
-    card_bg = _rounded_frame(S(14), 1, _COL_SURFACE + (246,), _COL_LINE + (255,))
+    card_bg = _rounded_frame(S(16), 1, theme["surface"] + (248,), theme["line"] + (255,))
 
-    tkw_title = dict(style="default", substitute=False, color=_COL_TEXT, size=S(22), bold=True, outlines=[], yalign=0.5)
-    tkw_badge = dict(style="default", substitute=False, color=accent_hex, size=S(12), bold=True, outlines=[], yalign=0.5)
-    tkw_mouse = dict(style="default", substitute=False, color=_rgb_hex(_COL_GREEN), size=S(12), bold=True, outlines=[], yalign=0.5)
-    tkw_hint = dict(style="default", substitute=False, color=_COL_DIM, size=S(12), outlines=[], xmaximum=inner_w)
+    tkw_title = dict(style="default", substitute=False, color=theme["text"], size=S(23), bold=True, outlines=[], yalign=0.5)
+    tkw_meta = dict(style="default", substitute=False, color=theme["dim"], size=S(15), outlines=[], yalign=0.5)
     if font:
         tkw_title["font"] = font
-        tkw_badge["font"] = font
-        tkw_mouse["font"] = font
-        tkw_hint["font"] = font
+        tkw_meta["font"] = font
 
-    # Deep OLED scrim
-    ui.add(store.Solid("#000000c2"))
+    # Balanced scrim (#000000B4)
+    ui.add(store.Solid("#000000b4"))
 
     ui.frame(
         style="empty",
@@ -524,87 +615,57 @@ def _overlay_screen(**kwargs):
         ymargin=0,
         background=card_bg,
     )
-    ui.vbox(spacing=S(11))
+    ui.vbox(spacing=S(14))
 
-    # Header row: plain hbox (never ui.fixed, which expands yfill=True to full screen height)
-    ui.hbox(spacing=S(10))
-    ui.text("rpynx 快捷菜单", **tkw_title)
-    ui.frame(
-        style="empty",
-        yalign=0.5,
-        padding=(S(10), S(4)),
-        xmargin=0,
-        ymargin=0,
-        background=_rounded_frame(S(8), 1, accent_rgb + (34,), accent_rgb + (96,)),
-    )
-    ui.text("Switch 2 • v1.1.1", **tkw_badge)
-    if _mouse_engaged_last:
-        ui.frame(
-            style="empty",
-            yalign=0.5,
-            padding=(S(10), S(4)),
-            xmargin=0,
-            ymargin=0,
-            background=_rounded_frame(S(8), 1, _COL_GREEN + (32,), _COL_GREEN + (96,)),
-        )
-        ui.text("Joy-Con 2 鼠标已激活", **tkw_mouse)
-    ui.close()
-
-    # Single compact telemetry pill row
-    ui.hbox(spacing=S(8))
-    cache_ok = perf["cache_limit_mb"] >= 1000
-    _pill(ui, "缓存", cache_str, font, S, _COL_GREEN if cache_ok else _COL_LINE, _rgb_hex(_COL_GREEN) if cache_ok else _COL_TEXT)
-    _pill(ui, "帧率", fps_str, font, S, accent_rgb, accent_hex)
-    _pill(ui, "内存", mem_str, font, S, _COL_LINE)
-    _pill(ui, "状态", hw_str, font, S, _COL_LINE)
+    # Clean single-line header: fixed height so it never expands vertically
+    ui.fixed(xsize=inner_w, ysize=S(34))
+    ui.text("快捷菜单", xalign=0.0, **tkw_title)
+    ui.text(meta_str, xalign=1.0, **tkw_meta)
     ui.close()
 
     # Hairline divider
-    ui.add(store.Solid("#26262d", xsize=inner_w, ysize=1))
+    ui.add(store.Solid(line_hex, xsize=inner_w, ysize=1))
 
     # Game actions (2 rows x 3 cols)
     ui.hbox(spacing=col_gap)
-    _btn(ui, "快速存档", _run_and_close(_quick_save), font, S, accent_rgb, col3_w, kind="accent")
-    _btn(ui, "快速读档", _run_and_close(_quick_load), font, S, accent_rgb, col3_w)
-    _btn(ui, "隐藏界面 (纯享 CG)", _run_and_close(_hide_ui), font, S, accent_rgb, col3_w)
+    _btn(ui, "快速存档", _run_and_close(_quick_save), font, S, theme, accent_rgb, col3_w, kind="accent")
+    _btn(ui, "快速读档", _run_and_close(_quick_load), font, S, theme, accent_rgb, col3_w)
+    _btn(ui, "隐藏界面", _run_and_close(_hide_ui), font, S, theme, accent_rgb, col3_w)
     ui.close()
 
     ui.hbox(spacing=col_gap)
-    _btn(ui, "对话历史", _run_and_close(_show_history), font, S, accent_rgb, col3_w)
-    _btn(ui, "切换自动阅读", _run_and_close(_toggle_auto), font, S, accent_rgb, col3_w)
-    _btn(ui, "游戏系统菜单", _run_and_close(_open_menu), font, S, accent_rgb, col3_w)
+    _btn(ui, "对话历史", _run_and_close(_show_history), font, S, theme, accent_rgb, col3_w)
+    _btn(ui, "自动阅读", _run_and_close(_toggle_auto), font, S, theme, accent_rgb, col3_w)
+    _btn(ui, "系统菜单", _run_and_close(_open_menu), font, S, theme, accent_rgb, col3_w)
     ui.close()
 
-    # Switch 2 hardware & HUD toggles (1 row x 3 cols)
+    # Hardware toggles (1 row x 3 cols)
     ui.hbox(spacing=col_gap)
-    _btn(ui, "刷新率：%s" % hz_short, _toggle_hz, font, S, accent_rgb, col3_w)
-    _btn(ui, "指针速度：%s" % spd_short, _cycle_speed, font, S, accent_rgb, col3_w)
+    _btn(ui, "刷新率 %s" % hz_short, _toggle_hz, font, S, theme, accent_rgb, col3_w)
+    _btn(ui, "指针 %s" % spd_short, _cycle_speed, font, S, theme, accent_rgb, col3_w)
     _btn(
         ui,
-        "性能浮窗：%s" % ("开" if _hud_enabled else "关"),
+        "性能浮窗 %s" % ("开" if _hud_enabled else "关"),
         _toggle_hud,
         font,
         S,
+        theme,
         accent_rgb,
         col3_w,
         kind="accent" if _hud_enabled else "normal",
     )
     ui.close()
 
+    # Hairline divider before bottom actions
+    ui.add(store.Solid(line_hex, xsize=inner_w, ysize=1))
+
     # Resume / clean exit
     quit_cls = getattr(store, "Quit", None)
     quit_action = [hide, quit_cls(confirm=False)] if quit_cls is not None else _run_and_close(_quit_to_loader)
     ui.hbox(spacing=col_gap)
-    _btn(ui, "继续游戏 (B / L3)", hide, font, S, accent_rgb, col2_w, kind="accent")
-    _btn(ui, "安全退出并返回启动器", quit_action, font, S, accent_rgb, col2_w, kind="danger")
+    _btn(ui, "继续游戏", hide, font, S, theme, accent_rgb, col2_w, kind="accent")
+    _btn(ui, "返回启动器", quit_action, font, S, theme, accent_rgb, col2_w, kind="danger")
     ui.close()
-
-    # Footer hints
-    ui.add(store.Solid("#26262d", xsize=inner_w, ysize=1))
-    ui.text(
-        "手柄：A 确认 • B 回退 • X 隐藏 • Y 历史 • L/R 回滚 • ZL 自动 • ZR 快进  |  触屏：双指菜单 • 三指隐藏  |  Joy-Con 2 放桌面即变鼠标",
-        **tkw_hint
-    )
 
     ui.close()
     ui.key("game_menu", action=hide)

@@ -145,8 +145,8 @@ void build_help(lv_obj_t *s)
         }
     }
     shape(art, S(26), S(124), S(120), S(12), ACCENT, LV_OPA_COVER, S(6));
-    for (int k = 0; k < 5; k++)
-        shape(art, S(26 + k * 40), S(152), S(26), S(26), presets[k].rgb, LV_OPA_COVER, LV_RADIUS_CIRCLE);
+    for (int k = 0; k < 5 && k < THEME_COUNT; k++)
+        shape(art, S(26 + k * 40), S(152), S(26), S(26), themes[k].accent, LV_OPA_COVER, LV_RADIUS_CIRCLE);
 
     /* 5. Emergency combo: + and -, held for 3 s. */
     art = guide_card(list, 4, rsl_ui_tr("Buttons stopped working?"),
@@ -245,59 +245,71 @@ void build_layout(lv_obj_t *s)
         u.items[l] = c;
     }
 
-    lv_obj_t *row = flex(list, LV_FLEX_FLOW_ROW, S(16));   /* the heading, and a warning beside it */
-    heading(row, rsl_ui_tr("Colour"), S(28));
-    u.warn = label(row, f_s, AMBER, rsl_ui_tr("Close to the red used for problems: focus and errors may look alike."));
-    lv_obj_set_style_pad_top(u.warn, S(28), 0);
-    lv_obj_set_style_pad_bottom(u.warn, S(8), 0);
-    row = flex(list, LV_FLEX_FLOW_ROW, S(30));
-    make_room(row);
-    lv_obj_set_style_pad_left(row, S(8), 0);
-    for (int i = 0; i < ACCENT_PRESETS; i++) {
-        lv_obj_t *col = flex(row, LV_FLEX_FLOW_COLUMN, S(10));
-        lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_width(col, S(104));
-        make_room(col);
-        lv_obj_t *dot = shape(col, 0, 0, S(64), S(64), presets[i].rgb, LV_OPA_COVER, LV_RADIUS_CIRCLE);
-        lv_obj_set_style_border_color(dot, lv_color_hex(TEXT), 0);
-        focusable(dot, &st_grow);
-        focus_text(col, label(col, f_s, DIM, presets[i].name));
-        u.swatch[i] = dot;
-        u.items[SET_PRESET + i] = col;
+    heading(list, rsl_ui_tr("Background theme"), S(24));
+    for (int row_i = 0; row_i < (THEME_COUNT + THEME_COLS - 1) / THEME_COLS; row_i++) {
+        lv_obj_t *trow = flex(list, LV_FLEX_FLOW_ROW, S(18));
+        lv_obj_set_width(trow, lv_pct(100));
+        make_room(trow);
+        for (int c_i = 0; c_i < THEME_COLS; c_i++) {
+            int i = row_i * THEME_COLS + c_i;
+            if (i >= THEME_COUNT)
+                break;
+            const struct theme_palette *tp = &themes[i];
+            bool active = (i == g.theme);
+            lv_obj_t *card_t = flex(trow, LV_FLEX_FLOW_ROW, S(16));
+            lv_obj_set_flex_grow(card_t, 1);
+            lv_obj_set_height(card_t, S(112));
+            lv_obj_set_flex_align(card_t, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_set_style_bg_color(card_t, lv_color_hex(tp->bg), 0);
+            lv_obj_set_style_bg_opa(card_t, LV_OPA_COVER, 0);
+            lv_obj_set_style_border_color(card_t, lv_color_hex(active ? tp->accent : tp->line), 0);
+            lv_obj_set_style_border_width(card_t, active ? S(3) : S(1), 0);
+            lv_obj_set_style_radius(card_t, S(14), 0);
+            lv_obj_set_style_pad_hor(card_t, S(16), 0);
+            lv_obj_set_style_pad_ver(card_t, S(14), 0);
+            focusable(card_t, &st_grow);
+
+            /* Left mini card preview showing bg + card surface + paired accent. */
+            lv_obj_t *mini = box(card_t);
+            lv_obj_set_size(mini, S(104), S(68));
+            lv_obj_set_style_bg_color(mini, lv_color_hex(tp->surface), 0);
+            lv_obj_set_style_bg_opa(mini, LV_OPA_COVER, 0);
+            lv_obj_set_style_border_color(mini, lv_color_hex(tp->line), 0);
+            lv_obj_set_style_border_width(mini, S(1), 0);
+            lv_obj_set_style_radius(mini, S(10), 0);
+            shape(mini, S(10), S(12), S(54), S(8), tp->text, LV_OPA_COVER, S(4));
+            shape(mini, S(10), S(28), S(74), S(7), tp->dim, LV_OPA_80, S(3));
+            shape(mini, S(10), S(45), S(44), S(12), tp->accent, LV_OPA_COVER, S(6));
+
+            /* Right title + active badge / paired accent bar. */
+            lv_obj_t *info = flex(card_t, LV_FLEX_FLOW_COLUMN, S(8));
+            lv_obj_set_flex_grow(info, 1);
+            lv_obj_t *nm = label(info, f_m, tp->text, rsl_ui_tr(tp->name));
+            lv_obj_set_width(nm, lv_pct(100));
+            lv_label_set_long_mode(nm, LV_LABEL_LONG_MODE_DOTS);
+            focus_text(card_t, nm);
+            if (active)
+                pill(info, tp->accent, rsl_ui_tr("In use"));
+            else
+                shape(info, 0, 0, S(48), S(8), tp->accent, LV_OPA_COVER, S(4));
+
+            u.theme_swatch[i] = card_t;
+            u.items[SET_THEME + i] = card_t;
+        }
     }
 
-    lv_obj_t *custom = flex(list, LV_FLEX_FLOW_ROW, S(28));
-    lv_obj_set_size(custom, lv_pct(100), S(64));
-    lv_obj_add_style(custom, &st_row, 0);
-    focusable(custom, NULL);
-    lv_obj_add_style(custom, &st_focus_fill, LV_STATE_FOCUSED);
-    focus_text(custom, label(custom, f_m, TEXT, rsl_ui_tr("Custom hue")));
-    lv_obj_t *strip = box(custom);
-    lv_obj_set_size(strip, S(720), S(24));
-    lv_obj_set_overflow_visible(strip, true);
-    for (int k = 0; k < 24; k++)
-        shape(strip, S(k * 30), 0, S(30), S(24), ui_hue_color(k * 15), LV_OPA_COVER, k == 0 || k == 23 ? S(8) : 0);
-    u.knob = shape(strip, 0, S(-6), S(12), S(36), TEXT, LV_OPA_COVER, S(6));
-    lv_obj_set_style_border_color(u.knob, lv_color_hex(BG), 0);
-    lv_obj_set_style_border_width(u.knob, S(3), 0);
-    u.hue_text = label(custom, f_m, TEXT, "");
-    u.items[SET_CUSTOM] = custom;
     u.count = SET_COUNT;
-    u.accent_drawn = ~g.accent;
-    u.hue_drawn = -1;
+    u.theme_drawn = -1;
 }
 
 void update_layout(void)
 {
-    if (u.hue_drawn != g.accent_hue || u.accent_drawn != g.accent) {
-        u.hue_drawn = g.accent_hue;
-        u.accent_drawn = g.accent;
-        lv_obj_set_x(u.knob, g.accent_hue * S(720) / 360 - S(6));
-        set_textf(u.hue_text, "%d°", g.accent_hue);
-        for (int i = 0; i < ACCENT_PRESETS; i++)
-            lv_obj_set_style_border_width(u.swatch[i], presets[i].rgb == g.accent ? S(4) : 0, 0);
-        int d = (g.accent_hue - ERROR_HUE + 540) % 360 - 180;
-        lv_obj_set_hidden(u.warn, d < -25 || d > 25 || g.accent != ui_hue_color(g.accent_hue));
+    if (u.theme_drawn != g.theme) {
+        u.theme_drawn = g.theme;
+        for (int i = 0; i < THEME_COUNT; i++) {
+            lv_obj_set_style_border_color(u.theme_swatch[i], lv_color_hex(i == g.theme ? themes[i].accent : themes[i].line), 0);
+            lv_obj_set_style_border_width(u.theme_swatch[i], i == g.theme ? S(3) : S(1), 0);
+        }
     }
 }
 

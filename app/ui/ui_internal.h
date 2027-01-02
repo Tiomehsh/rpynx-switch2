@@ -30,8 +30,8 @@
 #define BODY_H (H - FOOTER_H - S(16) - BODY_Y)
 #define COVER_W S(220)       /* portrait 2:3 like GOG box art; five per row in the grid */
 #define COVER_H S(330)
-#define BIG_COVER_W S(300)   /* detail page; the importer writes covers at this size */
-#define BIG_COVER_H S(450)
+#define BIG_COVER_W S(320)   /* detail page; 2:3 poster aligned with right card + action bar */
+#define BIG_COVER_H S(480)
 /* The focus transition and the fade between screens. Keep them short: the
  * console draws every pixel on the CPU (hardware run 28). */
 #define FOCUS_FADE_MS 120
@@ -46,14 +46,28 @@
 #define ICON_PX S(26)        /* height of a button icon next to text */
 #define TEST_ICON_PX S(44)   /* controller test */
 
-/* OLED dark: pure black, near-black cards with a hairline edge, the accent
- * for focus. Errors are orange-red so they never read as "selected". */
-#define BG         0x000000
-#define SURFACE    0x121215
-#define SURFACE_HI 0x1f1f25
-#define LINE       0x26262d
-#define TEXT       0xf0f0f3
-#define DIM        0x9b9ba4
+struct theme_palette {
+    const char *key;
+    const char *name;
+    uint32_t bg;
+    uint32_t surface;
+    uint32_t surface_hi;
+    uint32_t focus_bg;
+    uint32_t line;
+    uint32_t text;
+    uint32_t dim;
+    uint32_t accent;
+};
+
+extern const struct theme_palette themes[THEME_COUNT];
+#define TH         (themes[(g.theme >= 0 && g.theme < THEME_COUNT) ? g.theme : 0])
+#define BG         (TH.bg)
+#define SURFACE    (TH.surface)
+#define SURFACE_HI (TH.surface_hi)
+#define FOCUS_BG   (TH.focus_bg)
+#define LINE       (TH.line)
+#define TEXT       (TH.text)
+#define DIM        (TH.dim)
 #define ACCENT     g.accent  /* + menu, Accent colour */
 #define RED        0xff4b2b
 #define AMBER      0xffb547
@@ -66,14 +80,12 @@ typedef struct {
 } hint;
 #define HINTS(h) h, (int)(sizeof h / sizeof h[0])
 
-struct accent_preset { const char *name; uint32_t rgb; };
-
 /* Objects of the current screen, reset when it is rebuilt. */
 struct ui_screen {
     lv_obj_t *scr, *head, *chips, *status_line, *hints;
     const char *note;                    /* footer text while there is no status */
     screen_id screen;
-    int layout, info_sel;
+    int layout, theme, info_sel;
     uint32_t accent;
     bool fresh;
     const hint *hint;
@@ -97,9 +109,8 @@ struct ui_screen {
     lv_obj_t *btn[RSL_BTN_NAV_UP], *act[RSL_ACT_COUNT], *dot[2], *stick_val[2], *events, *pad;
     int dot_x[2], dot_y[2];
     lv_obj_t *mem_bar, *mem_text, *log[RSL_LOG_KEEP];             /* diagnostics */
-    lv_obj_t *swatch[ACCENT_PRESETS], *knob, *hue_text, *warn;   /* layout */
-    uint32_t accent_drawn;
-    int hue_drawn;
+    lv_obj_t *theme_swatch[THEME_COUNT];                         /* layout */
+    int theme_drawn;
     lv_obj_t *ftp_state, *ftp_game, *ftp_bar, *ftp_progress, *ftp_file, *ftp_count;   /* add games over Wi-Fi */
     lv_obj_t *ftp_note, *ftp_help, *arrived_title;                /* "<title> arrived"; what to do */
     bool ftp_note_shown;
@@ -122,15 +133,15 @@ extern const char *const layout_name[LAYOUT_COUNT];
 lv_obj_t *screen(const char *title, const hint *h, int n);
 
 /* ui_style.c: fonts, shared styles, the accent */
-extern const lv_font_t *f_s, *f_m, *f_l, *f_xl, *f_hero;
+extern const lv_font_t *f_s, *f_grid, *f_m, *f_l, *f_xl, *f_hero;
 extern const lv_font_t *f_icon, *f_icon_big;    /* the console's button icons; NULL on the host */
 extern char icon[RSL_BTN_NAV_UP][4];              /* UTF-8 of each button's icon, "" if none */
 extern char stick_icon[2][4];                     /* the left and right stick's */
 extern lv_style_t st_screen, st_card, st_pill, st_focusable, st_focus, st_grow, st_grow_row, st_row,
                   st_focus_fill, st_button, st_chip, st_title_focus, st_toggle, st_toggle_on, st_icon_on;
-extern const struct accent_preset presets[ACCENT_PRESETS];
 void style_set_fallback_font(const void *ttf, size_t len);
 void style_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_len);
+void set_theme(void);
 void set_accent(void);
 
 /* ui_widgets.c: building blocks, touch */

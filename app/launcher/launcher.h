@@ -17,8 +17,8 @@
 #define LOADER_CFG   ROOT "/config/loader.json"
 #define CAPTURE_MS   5000
 #define COLS         5        /* grid layout: covers per row (app/ui) */
-#define DEFAULT_ACCENT 0xff5fa8
-#define DEFAULT_HUE  330
+#define DEFAULT_ACCENT 0x32ffcf
+#define DEFAULT_HUE  166
 
 /* The loader's own state, beside g (loader.h), which the screens read. */
 struct launcher {
@@ -32,8 +32,7 @@ struct launcher {
     screen_id remap_back;      /* where back leaves controller settings for */
     bool help_seen;
     bool shortcut_prompted;
-    bool accent_dirty;         /* custom hue changed, saved when the page is left */
-    int layout_col, accent_col; /* Layout page: last layout and preset focused (g.sel) */
+    int layout_col, theme_col; /* Layout page: last column focused (0..1 / 0..2) */
     uint32_t last_input;       /* for the "redrawing while idle" warning */
 };
 extern struct launcher m;

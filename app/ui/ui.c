@@ -200,6 +200,7 @@ static void build(void)
     u.scr = s;
     u.screen = g.screen;
     u.layout = g.layout;
+    u.theme = g.theme;
     u.accent = g.accent;
     u.fresh = true;
     lv_screen_load_anim(s, LV_SCREEN_LOAD_ANIM_FADE_IN, first ? 0 : SCREEN_FADE_MS, 0, true);
@@ -236,12 +237,14 @@ void ui_init(const void *ttf, size_t ttf_len, const void *icons, size_t icons_le
 
 void ui_update(void)
 {
+    if (u.scr && u.theme != g.theme)
+        set_theme();
     if (u.scr && u.accent != g.accent) {
         set_accent();
         if (g.screen == SCR_LAYOUT)
             u.accent = g.accent;   /* the page follows live, no rebuild */
     }
-    if (!u.scr || u.screen != g.screen || u.layout != g.layout || u.accent != g.accent)
+    if (!u.scr || u.screen != g.screen || u.layout != g.layout || u.theme != g.theme || u.accent != g.accent)
         build();
     switch (g.screen) {
     case SCR_LIBRARY:

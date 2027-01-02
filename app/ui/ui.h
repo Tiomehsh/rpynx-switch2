@@ -34,10 +34,10 @@ void ui_art_changed(int i);
  * g.menu_sel while the menu is open, or the notice's OK. */
 int ui_tap(int *item);
 
-/* Accent colours: preset i (0 .. ACCENT_PRESETS-1), and the custom row's
- * colour for a hue. */
-void ui_accent_preset(int i, uint32_t *rgb, const char **name);
-uint32_t ui_hue_color(int hue);
+/* Built-in paired themes (0 .. THEME_COUNT-1). */
+void ui_theme_info(int i, const char **key, const char **name);
+int ui_theme_from_key(const char *key);
+uint32_t ui_theme_accent(int i);
 
 /* Names for status messages, as the screens show them. */
 const char *ui_action_name(int a);

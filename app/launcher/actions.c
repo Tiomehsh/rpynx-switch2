@@ -69,7 +69,7 @@ static void menu_action(rsl_action a)
         case MENU_LAYOUT:
             go(SCR_LAYOUT);
             g.sel = m.layout_col = g.layout;
-            m.accent_col = SET_PRESET;
+            m.theme_col = g.theme % THEME_COLS;
             break;
         case MENU_HELP: go(SCR_HELP); break;
         case MENU_DIAG: go(SCR_DIAG); break;
@@ -122,57 +122,58 @@ static void library_action(rsl_action a)
     }
 }
 
-/* The Layout page: left/right within a line (on the hue row: the hue, live),
- * up/down between the lines, confirm uses. Layout and presets
- * are saved at once; the custom hue on confirm or when the page is left. */
+/* The Layout page: 2 library layout cards on top, 2x3 paired theme cards below. */
 static void layout_action(rsl_action a)
 {
-    uint32_t rgb;
-    const char *name;
+    const char *key, *name;
     int s = g.sel;
-    bool layout = s < LAYOUT_COUNT, preset = s >= SET_PRESET && s < SET_CUSTOM;
+    bool layout = s < LAYOUT_COUNT;
+    int t_idx = s - SET_THEME;
+    int t_row = layout ? -1 : t_idx / THEME_COLS;
+    int t_col = layout ? 0 : t_idx % THEME_COLS;
     if (layout)
         m.layout_col = s;
-    if (preset)
-        m.accent_col = s;
+    else
+        m.theme_col = t_col;
+
     switch (a) {
     case RSL_ACT_LEFT:
-    case RSL_ACT_RIGHT:
-        if (s == SET_CUSTOM) {
-            g.accent_hue = (g.accent_hue + (a == RSL_ACT_LEFT ? 350 : 10)) % 360;
-            g.accent = ui_hue_color(g.accent_hue);
-            m.accent_dirty = true;
-        } else if (a == RSL_ACT_LEFT && s != 0 && s != SET_PRESET) {
+        if (layout && s > 0)
             g.sel--;
-        } else if (a == RSL_ACT_RIGHT && s != LAYOUT_COUNT - 1 && s != SET_CUSTOM - 1) {
+        else if (!layout && t_col > 0)
+            g.sel--;
+        break;
+    case RSL_ACT_RIGHT:
+        if (layout && s < LAYOUT_COUNT - 1)
             g.sel++;
-        }
+        else if (!layout && t_col < THEME_COLS - 1 && s + 1 < SET_COUNT)
+            g.sel++;
         break;
     case RSL_ACT_UP:
-        g.sel = s == SET_CUSTOM ? m.accent_col : preset ? m.layout_col : s;
+        if (t_row == 0)
+            g.sel = m.layout_col;
+        else if (t_row > 0)
+            g.sel = s - THEME_COLS;
         break;
     case RSL_ACT_DOWN:
-        g.sel = layout ? m.accent_col : preset ? SET_CUSTOM : s;
+        if (layout)
+            g.sel = SET_THEME + m.theme_col;
+        else if (s + THEME_COLS < SET_COUNT)
+            g.sel = s + THEME_COLS;
         break;
     case RSL_ACT_CONFIRM:
         if (layout) {
             g.layout = s;
-        } else if (preset) {
-            ui_accent_preset(s - SET_PRESET, &rgb, &name);
-            g.accent = rgb;
-            status(ST_OK, rsl_ui_tr("Accent colour: %s."), rsl_ui_tr(name));
         } else {
-            g.accent = ui_hue_color(g.accent_hue);
-            m.accent_dirty = false;
-            status(ST_OK, rsl_ui_tr("Accent colour: custom, hue %d."), g.accent_hue);
+            g.theme = t_idx;
+            g.accent = ui_theme_accent(g.theme);
+            ui_theme_info(g.theme, &key, &name);
+            status(ST_OK, rsl_ui_tr("Theme: %s."), rsl_ui_tr(name));
         }
         save_settings();
         break;
     case RSL_ACT_BACK:
-        if (m.accent_dirty)
-            save_settings();
-        m.accent_dirty = false;
-        go_library();   /* like every page the + menu opens */
+        go_library();
         break;
     default:
         break;
@@ -206,11 +207,11 @@ static void on_action(rsl_action a)
                 g.dialog_open = false;
                 g.dialog_kind = DLG_NONE;
             }
-        } else if (a == RSL_ACT_LEFT || a == RSL_ACT_RIGHT) {   /* Launch is rightmost, index 0 */
-            if (a == RSL_ACT_LEFT && g.sel < DETAIL_COUNT - 1)
-                g.sel++;
-            else if (a == RSL_ACT_RIGHT && g.sel > 0)
+        } else if (a == RSL_ACT_LEFT || a == RSL_ACT_RIGHT) {   /* Launch is leftmost (0), then Controls (1), Picture (2) */
+            if (a == RSL_ACT_LEFT && g.sel > 0)
                 g.sel--;
+            else if (a == RSL_ACT_RIGHT && g.sel < DETAIL_COUNT - 1)
+                g.sel++;
         } else if (a == RSL_ACT_UP || a == RSL_ACT_DOWN) {
             ui_scroll(a == RSL_ACT_DOWN ? 1 : -1);
         } else if (a == RSL_ACT_HIDE_UI) {
