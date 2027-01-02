@@ -473,9 +473,28 @@ def install_high_refresh():
     renpy.display.get_info = get_info_hz
 
 
+SWITCH_HISTORY_LIMIT = 60
+
+
+def trim_history(limit=SWITCH_HISTORY_LIMIT):
+    """Trim renpy.store._history_list in place so Ren'Py's non-virtualized
+    history viewport renders at most `limit` dialogue entries instead of
+    rasterizing 250+ Text displayables in a single frame on Switch."""
+    try:
+        store = getattr(renpy, "store", None)
+        hl = getattr(store, "_history_list", None) if store is not None else None
+        if hl is not None and len(hl) > limit:
+            del hl[:-limit]
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def install_switch2_perf():
-    """Tune Ren'Py's image cache and statement prediction for Switch 2's large RAM
-    (~6-8 GiB) so heavy 1080p games like Eternum avoid repeated SD reads.
+    """Tune Ren'Py's image cache, movie mipmaps, history cap, and statement
+    prediction for Switch 2's large RAM (~6-8 GiB) so heavy 1080p games like
+    Eternum avoid repeated SD reads and long history-screen stalls.
     Must re-run renpy.display.im.cache.init() because renpy/main.py already
     computed cache_limit before Interface.start() -> controller.init()."""
     try:
@@ -490,9 +509,19 @@ def install_switch2_perf():
         if cur_mb < 1200:
             cfg.image_cache_size_mb = 1200
             cfg.image_cache_size = None
-        if getattr(cfg, "predict_statements", 32) < 48:
-            cfg.predict_statements = 48
+        if getattr(cfg, "predict_statements", 32) < 64:
+            cfg.predict_statements = 64
         cfg.predict_screens = True
+
+    cur_hist = getattr(cfg, "history_length", None)
+    if isinstance(cur_hist, int) and cur_hist > SWITCH_HISTORY_LIMIT:
+        cfg.history_length = SWITCH_HISTORY_LIMIT
+    if hasattr(cfg, "mipmap_movies"):
+        cfg.mipmap_movies = False
+    after_load = getattr(cfg, "after_load_callbacks", None)
+    if isinstance(after_load, list) and trim_history not in after_load:
+        after_load.append(trim_history)
+    trim_history()
 
     active_limit_mb = -1
     try:
@@ -513,12 +542,14 @@ def install_switch2_perf():
         pass
 
     _log(
-        "rsl: Switch 2 perf tuned: mem=%d MiB, image_cache=%s MB (active limit=%d MB), predict=%s, gl_powersave=%s"
+        "rsl: Switch 2 perf tuned: mem=%d MiB, image_cache=%s MB (active limit=%d MB), predict=%s, history=%s, mipmap_movies=%s, gl_powersave=%s"
         % (
             total_mib,
             getattr(cfg, "image_cache_size_mb", "?"),
             active_limit_mb,
             getattr(cfg, "predict_statements", "?"),
+            getattr(cfg, "history_length", "?"),
+            getattr(cfg, "mipmap_movies", "?"),
             gl_ps,
         )
     )

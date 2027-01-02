@@ -289,5 +289,27 @@ class TestHorizonPosixGuards(unittest.TestCase):
             ns["os"] = ns_os_orig
 
 
+class TestTrimHistory(unittest.TestCase):
+    def setUp(self):
+        self._had_store = hasattr(renpy_stub, "store")
+        self._orig_store = getattr(renpy_stub, "store", None)
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        if self._had_store:
+            renpy_stub.store = self._orig_store
+        elif hasattr(renpy_stub, "store"):
+            delattr(renpy_stub, "store")
+
+    def test_trim_history_keeps_most_recent_entries(self):
+        hl = list(range(250))
+        renpy_stub.store = types.SimpleNamespace(_history_list=hl)
+        self.assertTrue(rsl_compat.trim_history())
+        self.assertEqual(len(hl), rsl_compat.SWITCH_HISTORY_LIMIT)
+        self.assertEqual(hl[0], 250 - rsl_compat.SWITCH_HISTORY_LIMIT)
+        self.assertEqual(hl[-1], 249)
+        self.assertFalse(rsl_compat.trim_history())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -80,6 +80,7 @@ _mouse_button = False
 
 def _show_history():
     if renpy.exports.has_screen("history"):
+        rsl_compat.trim_history()
         return renpy.exports.run(renpy.store.ShowMenu("history"))
     renpy.exports.notify(tr("This game has no history screen."))
 

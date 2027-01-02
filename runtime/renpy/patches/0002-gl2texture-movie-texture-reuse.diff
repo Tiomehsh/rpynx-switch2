@@ -1,9 +1,18 @@
 --- a/renpy/gl2/gl2texture.pyx
 +++ b/renpy/gl2/gl2texture.pyx
-@@ -56,6 +56,18 @@
+@@ -33,6 +33,7 @@
+ from libc.stdlib cimport malloc, free
+ from libc.string cimport memcpy
+ 
++import os
+ import sys
+ import time
+ import collections
+@@ -55,6 +56,25 @@
+ # An extension here,
  cdef GLenum TEXTURE_MAX_ANISOTROPY_EXT = 0x84FE
  cdef GLenum MAX_TEXTURE_MAX_ANISOTROPY_EXT = 0x84FF
- 
++
 +# Set when ready_one_texture first meets a queue member that is not a
 +# GLTexture, so the texture-push step reports it once instead of raising
 +# into the running script on every frame.
@@ -14,12 +23,18 @@
 +# exactly one throttled movie-frame uploads to the frame rate (a 16-24 fps
 +# decode displaying ~10 fps on GLES drivers) and made scene image loads
 +# warm in one texture at a time.
-+_ready_budget = 4
++_ready_budget = 12
 +
++# Temporary PBOs (glGenBuffers -> glBufferData -> glDeleteBuffers per texture)
++# work around a Samsung Android 11 alignment bug. On Switch's GLES driver
++# (ouncevk), per-texture PBO churn creates and destroys Vulkan staging buffers
++# on every text/image/video upload, causing frame-time spikes on dense screens
++# and 1080p video playback. Upload directly via glTexImage2D/glTexSubImage2D.
++_use_pbo = (not renpy.emscripten) and (os.environ.get("RENPY_PLATFORM") != "switch-aarch64")
+ 
  ################################################################################
  
- cdef class TextureLoader:
-@@ -238,18 +250,48 @@
+@@ -238,19 +258,49 @@
      def ready_one_texture(self):
          """
          Called by GL2Draw to implement ready_one_texture.
@@ -54,7 +69,7 @@
                  tex.load()
 -                return True
 +                processed += 1
-+
+ 
 +            # .surface is a non-public cdef field (invisible to Python
 +            # attribute lookups), so it is read here through the typed
 +            # variable. A frame's surface registered by from_surface is
@@ -67,13 +82,38 @@
 +            if processed < _ready_budget:
 +                continue
 +            return True
- 
++
          return False
  
-@@ -523,6 +565,79 @@
-         self.loaded = True
-         self.surface = None
+ cdef class GLTexture(GL2Model):
+@@ -479,18 +529,20 @@
+         # But it doesn't seem to work with ANGLE or emscripten, so we avoid using PBOs when
+         # angle is in use.
  
+-        if not renpy.emscripten and not draw.angle:
++        if _use_pbo and not draw.angle:
+ 
+             glGenBuffers(1, &pixel_buffer)
+             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pixel_buffer)
+             glBufferData(GL_PIXEL_UNPACK_BUFFER, s.h * s.pitch, s.pixels, GL_STATIC_DRAW)
+             glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
+             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, <void *> 0)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
+             glDeleteBuffers(1, &pixel_buffer)
+ 
+         else:
+             glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
+             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, s.pixels)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
+ 
+ 
+         mesh = Mesh2.texture_rectangle(-1.0, -1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
+@@ -521,6 +573,104 @@
+         self.loader.allocated.add(self.number)
+ 
+         self.loaded = True
++        self.surface = None
++
 +    def load_pending_update(GLTexture self):
 +        """
 +        Re-uploads the frame surface registered into this texture, in place.
@@ -100,6 +140,29 @@
 +
 +        s = PySurface_AsSurface(self.surface)
 +
++        # Fast path for already-premultiplied surfaces (e.g. opaque movie
++        # frames from ffmedia): upload straight into the persistent texture
++        # without allocating a temp texture, switching FBOs, running the
++        # premultiply shader, or calling glCopyTexSubImage2D.
++        if self.properties.get("premultiplied", False):
++            glActiveTexture(GL_TEXTURE0)
++            glBindTexture(GL_TEXTURE_2D, self.number)
++            if _use_pbo and not draw.angle:
++                glGenBuffers(1, &pixel_buffer)
++                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pixel_buffer)
++                glBufferData(GL_PIXEL_UNPACK_BUFFER, s.h * s.pitch, s.pixels, GL_STATIC_DRAW)
++                glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
++                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, self.width, self.height, GL_RGBA, GL_UNSIGNED_BYTE, <void *> 0)
++                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
++                glDeleteBuffers(1, &pixel_buffer)
++            else:
++                glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
++                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, self.width, self.height, GL_RGBA, GL_UNSIGNED_BYTE, s.pixels)
++                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
++            self.mipmap_texture(self.number, self.width, self.height, self.properties)
++            self.surface = None
++            return
++
 +        # The temporary for the premultiply pass, as in load_gltexture.
 +        glGenTextures(1, &tex)
 +
@@ -113,18 +176,20 @@
 +        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
 +        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
 +
-+        if not renpy.emscripten and not draw.angle:
++        if _use_pbo and not draw.angle:
 +
 +            glGenBuffers(1, &pixel_buffer)
 +            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pixel_buffer)
 +            glBufferData(GL_PIXEL_UNPACK_BUFFER, s.h * s.pitch, s.pixels, GL_STATIC_DRAW)
 +            glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
 +            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, <void *> 0)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
 +            glDeleteBuffers(1, &pixel_buffer)
 +
 +        else:
 +            glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
 +            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, s.pixels)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
 +
 +        mesh = Mesh2.texture_rectangle(-1.0, -1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0)
 +
@@ -145,8 +210,30 @@
 +
 +        glDeleteTextures(1, &tex)
 +
-+        self.surface = None
-+
+         self.surface = None
+ 
      def load_gltexture_premultiplied(GLTexture self):
-         """
-         Loads this texture. When it's loaded, generation and number are set,
+@@ -558,13 +708,14 @@
+         # But it doesn't seem to work with ANGLE or emscripten, so we avoid using PBOs when
+         # angle is in use.
+ 
+-        if not renpy.emscripten and not draw.angle:
++        if _use_pbo and not draw.angle:
+ 
+             glGenBuffers(1, &pixel_buffer)
+             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pixel_buffer)
+             glBufferData(GL_PIXEL_UNPACK_BUFFER, s.h * s.pitch, s.pixels, GL_STATIC_DRAW)
+             glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
+             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, <void *> 0)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
+             glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER)
+             glDeleteBuffers(1, &pixel_buffer)
+ 
+@@ -572,6 +723,7 @@
+ 
+             glPixelStorei(GL_UNPACK_ROW_LENGTH, s.pitch // 4)
+             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.width, self.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, s.pixels)
++            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
+ 
+         self.mipmap_texture(premultiplied, self.width, self.height, self.properties)
+ 
